@@ -26,6 +26,11 @@ import {
   saveUserShiftsAndOverridesBatch,
   fetchUserCalendarEvents,
   saveUserCalendarEventsBatch,
+  fetchLegacyProjectBackup,
+  sanitizeImportedGasto,
+  sanitizeImportedManualShift,
+  sanitizeImportedOverride,
+  type BackupPayload,
 } from './lib/firebase';
 import { fetchCalendarEvents } from './lib/calendar';
 import { getAllShifts, getMonthsList, todayKey, compareKeys, addMonthsToKey } from './lib/calculations';
@@ -1265,6 +1270,116 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportBackup = () => {
+    if (!user || !config) return;
+    const payload: BackupPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      sourceEmail: user.email,
+      config,
+      gastos,
+      manualShifts,
+      overrides,
+      calendarEvents: rawEvents,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `organice-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = async (payload: BackupPayload) => {
+    if (!user) {
+      throw new Error('Usuário não autenticado.');
+    }
+
+    let hasConfig = false;
+    if (payload.config && typeof payload.config === 'object') {
+      const mergedConfig: AppConfig = {
+        ...payload.config,
+        hasSeenGuide: true,
+      };
+      hasConfig = true;
+      await handleSaveConfig(mergedConfig);
+    }
+
+    // Merge Gastos
+    const gastosMap = new Map<string, Gasto>(gastos.map((g) => [g.id, g]));
+    let importedGastosCount = 0;
+    (payload.gastos || []).forEach((item) => {
+      const clean = sanitizeImportedGasto(item, user.uid);
+      if (clean) {
+        gastosMap.set(clean.id, clean);
+        importedGastosCount += 1;
+      }
+    });
+    const mergedGastos = Array.from(gastosMap.values());
+    setGastos(mergedGastos);
+    if (mergedGastos.length > 0) {
+      await saveUserGastosBatch(user.uid, mergedGastos);
+    }
+
+    // Merge Manual Shifts
+    const shiftsMap = new Map<string, ManualShift>(manualShifts.map((s) => [s.id, s]));
+    let importedShiftsCount = 0;
+    (payload.manualShifts || []).forEach((item) => {
+      const clean = sanitizeImportedManualShift(item, user.uid);
+      if (clean) {
+        shiftsMap.set(clean.id, clean);
+        importedShiftsCount += 1;
+      }
+    });
+    const mergedShifts = Array.from(shiftsMap.values());
+    setManualShifts(mergedShifts);
+
+    // Merge Overrides (recomputing override document IDs for current UID)
+    const mergedOverrides: Record<string, Override> = { ...overrides };
+    let importedOverridesCount = 0;
+    Object.entries(payload.overrides || {}).forEach(([key, ov]) => {
+      const clean = sanitizeImportedOverride(ov, key, user.uid);
+      if (clean) {
+        mergedOverrides[clean.eventId] = clean;
+        importedOverridesCount += 1;
+      }
+    });
+    setOverrides(mergedOverrides);
+
+    if (mergedShifts.length > 0 || Object.keys(mergedOverrides).length > 0) {
+      await saveUserShiftsAndOverridesBatch(user.uid, mergedShifts, mergedOverrides);
+    }
+
+    // Merge Calendar Events if in Google Calendar mode
+    if (isCalendarMode && Array.isArray(payload.calendarEvents) && payload.calendarEvents.length > 0) {
+      const eventsMap = new Map<string, CalendarEvent>(rawEvents.map((ev) => [ev.id, ev]));
+      payload.calendarEvents.forEach((ev) => {
+        if (ev && ev.id) {
+          eventsMap.set(ev.id, ev);
+        }
+      });
+      const mergedEvents = Array.from(eventsMap.values());
+      setRawEvents(mergedEvents);
+      await saveUserCalendarEventsBatch(user.uid, mergedEvents);
+    }
+
+    return {
+      gastosCount: importedGastosCount,
+      shiftsCount: importedShiftsCount,
+      overridesCount: importedOverridesCount,
+      hasConfig,
+      sourceEmail: payload.sourceEmail || null,
+    };
+  };
+
+  const handleImportFromLegacyProject = async () => {
+    const legacyBackup = await fetchLegacyProjectBackup();
+    return handleImportBackup(legacyBackup);
+  };
+
   // Evaluate final list of recognized shifts
   const allEvaluatedShifts = config
     ? getAllShifts(rawEvents, manualShifts, overrides, config.dutyTypes)
@@ -1769,6 +1884,9 @@ export default function App() {
                 onSave={handleSaveConfig}
                 currentUserEmail={user.email || ''}
                 isCalendarMode={isCalendarMode}
+                onExportBackup={handleExportBackup}
+                onImportBackup={handleImportBackup}
+                onImportFromLegacyProject={handleImportFromLegacyProject}
               />
 
               <ManualShiftModal

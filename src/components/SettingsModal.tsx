@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
-import { X, Trash2, Plus, Copy, Calendar, BookOpen, SlidersHorizontal, ArrowLeft } from 'lucide-react';
+import { useState, useEffect, useRef, type ChangeEvent } from 'react';
+import { X, Trash2, Plus, Copy, Calendar, BookOpen, SlidersHorizontal, ArrowLeft, DatabaseBackup, Download, Upload, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { AppConfig, DutyType, Rule, Tier } from '@/src/types';
+import { BackupPayload } from '@/src/lib/firebase';
 
 function hasDutyTypeValueChanged(oldDt: DutyType, newDt: DutyType): boolean {
   if (oldDt.valueMode !== newDt.valueMode) return true;
@@ -47,6 +48,20 @@ interface SettingsModalProps {
   onSave: (newConfig: AppConfig) => void;
   currentUserEmail: string;
   isCalendarMode?: boolean;
+  onExportBackup: () => void;
+  onImportBackup: (payload: BackupPayload) => Promise<{
+    gastosCount: number;
+    shiftsCount: number;
+    overridesCount: number;
+    hasConfig: boolean;
+  }>;
+  onImportFromLegacyProject: () => Promise<{
+    gastosCount: number;
+    shiftsCount: number;
+    overridesCount: number;
+    hasConfig: boolean;
+    sourceEmail?: string | null;
+  }>;
 }
 
 export default function SettingsModal({
@@ -56,6 +71,9 @@ export default function SettingsModal({
   onSave,
   currentUserEmail,
   isCalendarMode = true,
+  onExportBackup,
+  onImportBackup,
+  onImportFromLegacyProject,
 }: SettingsModalProps) {
   const [localConfig, setLocalConfig] = useState<AppConfig | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -72,7 +90,11 @@ export default function SettingsModal({
   });
   const [effectiveScope, setEffectiveScope] = useState<'from_month' | 'all'>('from_month');
   const [confirmDeleteDtId, setConfirmDeleteDtId] = useState<string | null>(null);
-  const [settingsTab, setSettingsTab] = useState<'rules' | 'instructions'>('rules');
+  const [settingsTab, setSettingsTab] = useState<'rules' | 'instructions' | 'migration'>('rules');
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationSuccess, setMigrationSuccess] = useState<string | null>(null);
+  const [migrationError, setMigrationError] = useState<string | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen && config) {
@@ -81,8 +103,65 @@ export default function SettingsModal({
       setShowPromptDateModal(false);
       setConfirmDeleteDtId(null);
       setSettingsTab('rules');
+      setMigrationSuccess(null);
+      setMigrationError(null);
     }
   }, [isOpen, config]);
+
+  const handleLegacyMigrationClick = async () => {
+    setIsMigrating(true);
+    setMigrationSuccess(null);
+    setMigrationError(null);
+    try {
+      const summary = await onImportFromLegacyProject();
+      setMigrationSuccess(
+        `Migração concluída${summary.sourceEmail ? ` (${summary.sourceEmail})` : ''}: ${summary.gastosCount} gasto(s), ${summary.shiftsCount} plantão(ões) manual(is), ${summary.overridesCount} ajuste(s)${summary.hasConfig ? ' e todas as suas regras/investimentos' : ''} importados.`
+      );
+    } catch (err: any) {
+      const msg = err?.message || String(err || '');
+      const code = err?.code || '';
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        setMigrationError(
+          'Este endereço não tem permissão para abrir o projeto antigo diretamente. Abra o OrgaNice em uma nova aba aqui pelo AI Studio, clique neste botão para migrar para a nuvem e depois use normalmente no Netlify.'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || msg.includes('closed-by-user')) {
+        setMigrationError('A janela de seleção da conta Google foi fechada antes de concluir.');
+      } else if (msg.includes('missing initial state') || msg.includes('sessionStorage')) {
+        setMigrationError(
+          'O painel embutido (iframe) bloqueou o login do Google. Abra este app em uma nova aba e tente novamente.'
+        );
+      } else {
+        setMigrationError(`Não foi possível importar os dados: ${msg}`);
+      }
+    } finally {
+      setIsMigrating(false);
+    }
+  };
+
+  const handleBackupFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsMigrating(true);
+    setMigrationSuccess(null);
+    setMigrationError(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as BackupPayload;
+      if (!parsed || typeof parsed !== 'object' || (!parsed.config && !Array.isArray(parsed.gastos) && !Array.isArray(parsed.manualShifts))) {
+        throw new Error('Arquivo de backup inválido ou incompatível com o OrgaNice.');
+      }
+      const summary = await onImportBackup(parsed);
+      setMigrationSuccess(
+        `Backup restaurado: ${summary.gastosCount} gasto(s), ${summary.shiftsCount} plantão(ões), ${summary.overridesCount} ajuste(s)${summary.hasConfig ? ' e suas configurações' : ''}.`
+      );
+    } catch (err: any) {
+      setMigrationError(err?.message || 'Não foi possível ler o arquivo de backup.');
+    } finally {
+      setIsMigrating(false);
+    }
+  };
 
   if (!isOpen || !localConfig) return null;
 
@@ -409,11 +488,11 @@ export default function SettingsModal({
         </div>
 
         {/* Sub-tabs inside Regras */}
-        <div className="px-6 py-2.5 border-b border-gray-100 bg-slate-50/70 flex items-center gap-2" id="settings-modal-tabs">
+        <div className="px-6 py-2.5 border-b border-gray-100 bg-slate-50/70 flex items-center gap-2 overflow-x-auto" id="settings-modal-tabs">
           <button
             type="button"
             onClick={() => setSettingsTab('rules')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
               settingsTab === 'rules'
                 ? 'bg-white text-[#3d7a68] shadow-2xs border border-slate-200/80'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
@@ -426,7 +505,7 @@ export default function SettingsModal({
           <button
             type="button"
             onClick={() => setSettingsTab('instructions')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
               settingsTab === 'instructions'
                 ? 'bg-white text-[#3d7a68] shadow-2xs border border-slate-200/80'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
@@ -436,11 +515,120 @@ export default function SettingsModal({
             <BookOpen className="w-3.5 h-3.5" />
             <span>Instruções</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setSettingsTab('migration')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              settingsTab === 'migration'
+                ? 'bg-white text-[#3d7a68] shadow-2xs border border-slate-200/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }`}
+            id="settings-tab-migration-btn"
+          >
+            <DatabaseBackup className="w-3.5 h-3.5" />
+            <span>Backup &amp; Migração</span>
+          </button>
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {settingsTab === 'instructions' ? (
+          {settingsTab === 'migration' ? (
+            <div className="space-y-6 max-w-2xl" id="settings-migration-content">
+              <div className="space-y-1">
+                <h3 className="font-display text-base font-extrabold text-gray-900">
+                  Importar dados do projeto anterior e Backup
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Traga suas Regras, Gastos, Plantões Manuais, Investimentos e marcações de Pago da versão anterior direto para a sua conta atual.
+                </p>
+              </div>
+
+              {migrationSuccess && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed font-medium">{migrationSuccess}</span>
+                </div>
+              )}
+
+              {migrationError && (
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed font-medium">{migrationError}</span>
+                </div>
+              )}
+
+              {/* Legacy project 1-click import */}
+              <div className="p-5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-bold text-gray-900">
+                    01. Migrar direto do projeto anterior (hidden-freedom-6l2lq)
+                  </h4>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    Clique abaixo, selecione a conta Google que você usava antes e o app copiará todos os seus dados para a nuvem do projeto atual.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLegacyMigrationClick}
+                  disabled={isMigrating}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#3d7a68] hover:bg-[#326556] text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-60"
+                  id="import-legacy-project-btn"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isMigrating ? 'animate-spin' : ''}`} />
+                  <span>{isMigrating ? 'Importando dados...' : 'Importar dados do projeto anterior'}</span>
+                </button>
+
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  Importante: faça essa importação pela aba do AI Studio (fora do iframe). Assim que concluir, os dados já ficam salvos no seu banco novo para aparecerem também no Netlify.
+                </p>
+              </div>
+
+              {/* Manual JSON Export / Import */}
+              <div className="p-5 rounded-xl border border-slate-200 bg-white space-y-3">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-bold text-gray-900">
+                    02. Backup em arquivo (.json)
+                  </h4>
+                  <p className="text-xs text-gray-600 leading-relaxed">
+                    Exporte uma cópia de segurança de tudo que está na sua conta ou restaure um arquivo salvo anteriormente.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onExportBackup}
+                    disabled={isMigrating}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#3d7a68] hover:text-[#3d7a68] text-slate-700 text-xs font-bold transition cursor-pointer disabled:opacity-60"
+                    id="export-json-backup-btn"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Exportar Backup (.json)</span>
+                  </button>
+
+                  <input
+                    ref={backupFileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleBackupFileSelected}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => backupFileInputRef.current?.click()}
+                    disabled={isMigrating}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#3d7a68] hover:text-[#3d7a68] text-slate-700 text-xs font-bold transition cursor-pointer disabled:opacity-60"
+                    id="import-json-backup-btn"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Importar Backup (.json)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : settingsTab === 'instructions' ? (
             <div className="space-y-6 max-w-3xl" id="settings-instructions-content">
               <div className="space-y-1">
                 <h3 className="font-display text-base font-extrabold text-gray-900">

@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps } from 'firebase/app';
 import {
   getAuth,
   signInWithPopup,
@@ -685,3 +685,157 @@ export const saveUserCalendarEventsBatch = async (userId: string, events: Calend
     handleFirestoreError(err, OperationType.WRITE, `users/${userId}/calendarEvents`);
   }
 };
+
+// --- Legacy Project & JSON Backup Migration ---
+
+const LEGACY_FIREBASE_CONFIG = {
+  projectId: 'hidden-freedom-6l2lq',
+  appId: '1:926335566663:web:7153cda55f9a8e3e280262',
+  apiKey: 'AIzaSyCSD7n2v6NFUf7byTFw7239VjK3w7tUu7Q',
+  authDomain: 'hidden-freedom-6l2lq.firebaseapp.com',
+  firestoreDatabaseId: 'ai-studio-887ff8ee-c620-4e3a-9b7d-ddaa60c46211',
+  storageBucket: 'hidden-freedom-6l2lq.firebasestorage.app',
+  messagingSenderId: '926335566663',
+};
+
+export interface BackupPayload {
+  version: number;
+  exportedAt: string;
+  sourceEmail?: string | null;
+  config?: AppConfig | null;
+  gastos: Gasto[];
+  manualShifts: ManualShift[];
+  overrides: Record<string, Override>;
+  calendarEvents?: CalendarEvent[];
+}
+
+export const sanitizeImportedGasto = (g: any, targetUserId: string): Gasto | null => {
+  if (!g || !g.id || !g.desc || typeof g.amount !== 'number' || !g.startMonth) return null;
+  const safeId = String(g.id).replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 128);
+  if (!safeId) return null;
+  const result: Gasto = {
+    id: safeId,
+    userId: targetUserId,
+    desc: String(g.desc).slice(0, 200),
+    amount: Math.max(0, Number(g.amount) || 0),
+    category: g.category ? String(g.category).slice(0, 100) : 'Outros',
+    type: g.type === 'recorrente' ? 'recorrente' : 'unico',
+    startMonth: String(g.startMonth).slice(0, 20),
+    endMonth: g.endMonth ? String(g.endMonth).slice(0, 20) : null,
+  };
+  if (g.paymentDate !== undefined) result.paymentDate = g.paymentDate ? String(g.paymentDate).slice(0, 30) : null;
+  if (g.paid !== undefined) result.paid = Boolean(g.paid);
+  if (Array.isArray(g.paidMonths)) result.paidMonths = g.paidMonths.slice(0, 240).map(String);
+  if (Array.isArray(g.exceptMonths)) result.exceptMonths = g.exceptMonths.slice(0, 240).map(String);
+  return result;
+};
+
+export const sanitizeImportedManualShift = (ms: any, targetUserId: string): ManualShift | null => {
+  if (!ms || !ms.id || !ms.dutyTypeId || !ms.date) return null;
+  const safeId = String(ms.id).replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 128);
+  if (!safeId) return null;
+  const result: ManualShift = {
+    id: safeId,
+    userId: targetUserId,
+    dutyTypeId: String(ms.dutyTypeId).slice(0, 128),
+    date: String(ms.date).slice(0, 30),
+    startTime: ms.startTime ? String(ms.startTime).slice(0, 20) : '07:00',
+    hours: Math.min(744, Math.max(0, Number(ms.hours) || 0)),
+    desc: ms.desc ? String(ms.desc).slice(0, 250) : '',
+    quantity: ms.quantity !== undefined && ms.quantity !== null ? Math.max(0, Number(ms.quantity) || 0) : null,
+  };
+  if (ms.customDutyTypeName) result.customDutyTypeName = String(ms.customDutyTypeName).slice(0, 150);
+  if (ms.incomeType === 'liquido' || ms.incomeType === 'bruto') result.incomeType = ms.incomeType;
+  if (ms.isExtra !== undefined) result.isExtra = Boolean(ms.isExtra);
+  if (ms.extraMode === 'package' || ms.extraMode === 'productivity' || ms.extraMode === 'hours') result.extraMode = ms.extraMode;
+  if (ms.unitLabel) result.unitLabel = String(ms.unitLabel).slice(0, 60);
+  if (ms.unitValue !== undefined && ms.unitValue !== null) result.unitValue = Math.max(0, Number(ms.unitValue) || 0);
+  if (ms.received !== undefined) result.received = Boolean(ms.received);
+  if (ms.valueOverride !== undefined && ms.valueOverride !== null) result.valueOverride = Math.max(0, Number(ms.valueOverride) || 0);
+  if (ms.paymentDate) result.paymentDate = String(ms.paymentDate).slice(0, 30);
+  if (ms.paymentMonthKey) result.paymentMonthKey = String(ms.paymentMonthKey).slice(0, 20);
+  if (ms.budgetMonthKey) result.budgetMonthKey = String(ms.budgetMonthKey).slice(0, 20);
+  return result;
+};
+
+export const sanitizeImportedOverride = (ov: any, eventIdKey: string, targetUserId: string): Override | null => {
+  const eventId = String(ov?.eventId || eventIdKey || '').slice(0, 200);
+  if (!eventId) return null;
+  const docId = getOverrideDocId(targetUserId, eventId);
+  const result: Override = {
+    id: docId,
+    userId: targetUserId,
+    eventId,
+  };
+  if (ov.ignore !== undefined) result.ignore = Boolean(ov.ignore);
+  if (ov.locationOverride !== undefined) result.locationOverride = ov.locationOverride ? String(ov.locationOverride).slice(0, 128) : null;
+  if (ov.hoursOverride !== undefined && ov.hoursOverride !== null) result.hoursOverride = Math.min(744, Math.max(0, Number(ov.hoursOverride) || 0));
+  if (ov.valueOverride !== undefined && ov.valueOverride !== null) result.valueOverride = Math.max(0, Number(ov.valueOverride) || 0);
+  if (ov.hasValueOverride !== undefined) result.hasValueOverride = Boolean(ov.hasValueOverride);
+  if (ov.received !== undefined) result.received = Boolean(ov.received);
+  if (ov.budgetMonthKeyOverride !== undefined) result.budgetMonthKeyOverride = ov.budgetMonthKeyOverride ? String(ov.budgetMonthKeyOverride).slice(0, 20) : null;
+  if (ov.budgetMonthKey !== undefined) result.budgetMonthKey = ov.budgetMonthKey ? String(ov.budgetMonthKey).slice(0, 20) : null;
+  return result;
+};
+
+export const fetchLegacyProjectBackup = async (): Promise<BackupPayload> => {
+  const legacyApp =
+    getApps().find((a) => a.name === 'legacy-migration') ||
+    initializeApp(LEGACY_FIREBASE_CONFIG, 'legacy-migration');
+  const legacyAuth = getAuth(legacyApp);
+  const legacyDb = getFirestore(legacyApp, LEGACY_FIREBASE_CONFIG.firestoreDatabaseId);
+  const legacyProvider = new GoogleAuthProvider();
+  legacyProvider.setCustomParameters({ prompt: 'select_account' });
+
+  try {
+    const cred = await signInWithPopup(legacyAuth, legacyProvider);
+    const legacyUid = cred.user.uid;
+    const legacyEmail = cred.user.email;
+
+    const userSnap = await getDoc(doc(legacyDb, 'users', legacyUid));
+    const userData = userSnap.exists() ? userSnap.data() : {};
+
+    const [gastosSnap, shiftsSnap, overridesSnap] = await Promise.all([
+      getDocs(query(collection(legacyDb, 'gastos'), where('userId', '==', legacyUid))),
+      getDocs(query(collection(legacyDb, 'manualShifts'), where('userId', '==', legacyUid))),
+      getDocs(query(collection(legacyDb, 'overrides'), where('userId', '==', legacyUid))),
+    ]);
+
+    const gastosList: Gasto[] = [];
+    gastosSnap.forEach((d) => {
+      gastosList.push(d.data() as Gasto);
+    });
+
+    const shiftsList: ManualShift[] = [];
+    shiftsSnap.forEach((d) => {
+      shiftsList.push(d.data() as ManualShift);
+    });
+
+    const overridesRecord: Record<string, Override> = {};
+    overridesSnap.forEach((d) => {
+      const data = d.data() as Override;
+      const eventId = data.eventId || d.id.replace(`${legacyUid}_`, '');
+      overridesRecord[eventId] = { ...data, eventId };
+    });
+
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      sourceEmail: legacyEmail,
+      config: (userData.config as AppConfig) || null,
+      calendarEvents: Array.isArray(userData.calendarEvents)
+        ? (userData.calendarEvents as CalendarEvent[])
+        : [],
+      gastos: gastosList,
+      manualShifts: shiftsList,
+      overrides: overridesRecord,
+    };
+  } finally {
+    try {
+      await legacyAuth.signOut();
+    } catch {
+      // Ignore cleanup signout errors
+    }
+  }
+};
+
