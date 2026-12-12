@@ -1,0 +1,17 @@
+{
+  "short_name": "OrgaNice",
+  "name": "OrgaNice - Organização Financeira de Plantões",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#f6f7f9",
+  "theme_color": "#3d7a68",
+  "display": "standalone",
+  "orientation": "portrait"
+}

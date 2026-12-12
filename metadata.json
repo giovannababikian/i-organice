@@ -1,0 +1,6 @@
+{
+  "name": "OrgaNice",
+  "description": "Controle financeiro pessoal e gerenciamento de plantões de forma privada integrando com o Google Calendar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

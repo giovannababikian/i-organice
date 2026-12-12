@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOverrideId(id) {
+      return id is string && id.size() > 0 && id.size() <= 256 && id.matches('^[a-zA-Z0-9_\\-@.+]+$');
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptionalList(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function isValidUserDoc(data, userId) {
+      return data.keys().hasOnly(['userId', 'config', 'calendarEvents'])
+        && (!('userId' in data) || (data.userId is string && data.userId == userId))
+        && (!('config' in data) || data.config == null || data.config is map)
+        && isOptionalList(data, 'calendarEvents', 5000);
+    }
+
+    function isValidGasto(data) {
+      return data.keys().hasAll(['id', 'userId', 'desc', 'amount', 'type', 'startMonth'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'desc', 'amount', 'category', 'type',
+          'startMonth', 'endMonth', 'paymentDate', 'paid', 'paidMonths', 'exceptMonths'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.desc is string && data.desc.size() > 0 && data.desc.size() <= 200
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && isOptionalString(data, 'category', 100)
+        && data.type in ['unico', 'recorrente']
+        && data.startMonth is string && data.startMonth.size() <= 20
+        && isOptionalString(data, 'endMonth', 20)
+        && isOptionalString(data, 'paymentDate', 30)
+        && isOptionalBool(data, 'paid')
+        && isOptionalList(data, 'paidMonths', 240)
+        && isOptionalList(data, 'exceptMonths', 240);
+    }
+
+    function isValidManualShift(data) {
+      return data.keys().hasAll(['id', 'userId', 'dutyTypeId', 'date'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'dutyTypeId', 'customDutyTypeName', 'incomeType',
+          'date', 'startTime', 'hours', 'desc', 'quantity', 'isExtra',
+          'extraMode', 'unitLabel', 'unitValue', 'received', 'valueOverride',
+          'paymentDate', 'paymentMonthKey', 'budgetMonthKey'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.dutyTypeId is string && data.dutyTypeId.size() > 0 && data.dutyTypeId.size() <= 128
+        && data.date is string && data.date.size() <= 30
+        && isOptionalString(data, 'customDutyTypeName', 150)
+        && (!('incomeType' in data) || data.incomeType == null || data.incomeType in ['liquido', 'bruto'])
+        && isOptionalString(data, 'startTime', 20)
+        && isOptionalNumber(data, 'hours', 0, 744)
+        && isOptionalString(data, 'desc', 250)
+        && isOptionalNumber(data, 'quantity', 0, 1000000)
+        && isOptionalBool(data, 'isExtra')
+        && (!('extraMode' in data) || data.extraMode == null || data.extraMode in ['package', 'productivity', 'hours'])
+        && isOptionalString(data, 'unitLabel', 60)
+        && isOptionalNumber(data, 'unitValue', 0, 100000000)
+        && isOptionalBool(data, 'received')
+        && isOptionalNumber(data, 'valueOverride', 0, 100000000)
+        && isOptionalString(data, 'paymentDate', 30)
+        && isOptionalString(data, 'paymentMonthKey', 20)
+        && isOptionalString(data, 'budgetMonthKey', 20);
+    }
+
+    function isValidOverride(data) {
+      return data.keys().hasAll(['id', 'userId', 'eventId'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'eventId', 'ignore', 'locationOverride',
+          'hoursOverride', 'valueOverride', 'hasValueOverride',
+          'received', 'budgetMonthKeyOverride', 'budgetMonthKey'
+        ])
+        && isValidOverrideId(data.id)
+        && data.userId is string && data.userId == request.auth.uid
+        && data.eventId is string && data.eventId.size() > 0 && data.eventId.size() <= 200
+        && isOptionalBool(data, 'ignore')
+        && isOptionalString(data, 'locationOverride', 128)
+        && isOptionalNumber(data, 'hoursOverride', 0, 744)
+        && isOptionalNumber(data, 'valueOverride', 0, 100000000)
+        && isOptionalBool(data, 'hasValueOverride')
+        && isOptionalBool(data, 'received')
+        && isOptionalString(data, 'budgetMonthKeyOverride', 20)
+        && isOptionalString(data, 'budgetMonthKey', 20);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserDoc(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) && isValidUserDoc(incoming(), userId)
+        && (!('userId' in existing()) || incoming().userId == existing().userId);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /gastos/{gastoId} {
+      allow get: if isSignedIn() && isValidId(gastoId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(gastoId) && isValidGasto(incoming()) && incoming().id == gastoId;
+      allow update: if isSignedIn() && isValidId(gastoId) && existing().userId == request.auth.uid
+        && isValidGasto(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(gastoId) && existing().userId == request.auth.uid;
+    }
+
+    match /manualShifts/{shiftId} {
+      allow get: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(shiftId) && isValidManualShift(incoming()) && incoming().id == shiftId;
+      allow update: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid
+        && isValidManualShift(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id;
+      allow delete: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid;
+    }
+
+    match /overrides/{overrideId} {
+      allow get: if isSignedIn() && isValidOverrideId(overrideId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidOverrideId(overrideId) && isValidOverride(incoming()) && incoming().id == overrideId;
+      allow update: if isSignedIn() && isValidOverrideId(overrideId) && existing().userId == request.auth.uid
+        && isValidOverride(incoming())
+        && incoming().userId == existing().userId
+        && incoming().id == existing().id
+        && incoming().eventId == existing().eventId;
+      allow delete: if isSignedIn() && isValidOverrideId(overrideId) && existing().userId == request.auth.uid;
+    }
+  }
+}

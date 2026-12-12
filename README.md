@@ -1,11 +1,58 @@
-<div align="center">
+# OrgaNice
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Controle financeiro pessoal e gerenciamento de plantões de forma privada, com integração com o Google Agenda e isolamento total dos dados por conta no Firebase Firestore.
 
-  <h1>Built with AI Studio</h2>
+## Isolamento por Conta
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Cada usuário autenticado via Google Sign-In possui seus dados estritamente isolados por `uid` tanto no cliente quanto nas regras do Firestore (`firestore.rules`):
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- Perfil e configurações: `/users/{userId}`
+- Gastos: `/gastos/{gastoId}` (vinculado a `userId`)
+- Plantões manuais e extras: `/manualShifts/{shiftId}` (vinculado a `userId`)
+- Ajustes pontuais / status de recebimento: `/overrides/{overrideId}` (vinculado a `userId`)
 
-</div>
+## Como hospedar no GitHub e publicar no Netlify
+
+### 1. Subir para o GitHub
+
+```bash
+git init
+git add .
+git commit -m "Versão inicial OrgaNice"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
+git push -u origin main
+```
+
+### 2. Publicar no Netlify
+
+1. Acesse [app.netlify.com](https://app.netlify.com) e clique em **Add new site** → **Import an existing project** → **GitHub**.
+2. Selecione o repositório do OrgaNice.
+3. O arquivo `netlify.toml` já configura automaticamente:
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+   - **SPA Redirects:** `/* -> /index.html` (`200`) e `public/_redirects`.
+4. Clique em **Deploy site**.
+
+### 3. Configurar autenticação no Firebase Console
+
+1. Copie o domínio gerado no Netlify (ex.: `meu-organice.netlify.app` ou seu domínio personalizado).
+2. Abra o **Firebase Console** → projeto **hidden-freedom-6l2lq**.
+3. Vá em **Authentication** → **Settings** → **Authorized domains** → **Add domain**.
+4. Cole o domínio do Netlify (sem `https://`) e salve.
+5. Para usar o **Login Nativo (e-mail, senha e recuperação por e-mail)**, vá em **Authentication** → **Sign-in method** → **Add new provider** → **Email/Password**, ative **Email/Password** e clique em **Save**.
+6. Caso utilize o **Modo Google Agenda** e o Google Cloud OAuth Consent Screen ainda esteja em modo **Testing**, adicione os e-mails permitidos em **Test users** (ou publique o app no Google Cloud Console para liberar para qualquer conta Google).
+
+## Desenvolvimento Local
+
+```bash
+npm install
+npm run dev
+```
+
+Para validar tipos e build de produção:
+
+```bash
+npm run lint
+npm run build
+```

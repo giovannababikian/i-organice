@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Configurações privadas e eventos em cache do Google Calendar pertencentes exclusivamente a um usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID do usuário autenticado no Firebase Auth."
+        },
+        "config": {
+          "type": "object",
+          "description": "Parâmetros de sincronização, tipos de plantão, impostos e investimentos."
+        },
+        "calendarEvents": {
+          "type": "array",
+          "description": "Lista em cache dos eventos sincronizados do Google Calendar."
+        }
+      },
+      "required": ["userId"]
+    },
+    "Gasto": {
+      "title": "Gasto",
+      "description": "Despesa única ou recorrente pertencente a um usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "desc": { "type": "string", "maxLength": 200 },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "maxLength": 100 },
+        "type": { "type": "string", "enum": ["unico", "recorrente"] },
+        "startMonth": { "type": "string", "maxLength": 20 },
+        "endMonth": { "type": "string", "maxLength": 20 },
+        "paymentDate": { "type": "string", "maxLength": 30 },
+        "paid": { "type": "boolean" },
+        "paidMonths": { "type": "array" },
+        "exceptMonths": { "type": "array" }
+      },
+      "required": ["id", "userId", "desc", "amount", "type", "startMonth"]
+    },
+    "ManualShift": {
+      "title": "ManualShift",
+      "description": "Plantão manual ou extra pertencente a um usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "dutyTypeId": { "type": "string" },
+        "date": { "type": "string", "maxLength": 30 },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "hours": { "type": "number" },
+        "desc": { "type": "string", "maxLength": 250 },
+        "quantity": { "type": "number" },
+        "valueOverride": { "type": "number" },
+        "customDutyTypeName": { "type": "string", "maxLength": 150 },
+        "incomeType": { "type": "string", "enum": ["liquido", "bruto"] },
+        "paymentDate": { "type": "string", "maxLength": 30 },
+        "paymentMonthKey": { "type": "string", "maxLength": 20 },
+        "budgetMonthKey": { "type": "string", "maxLength": 20 },
+        "received": { "type": "boolean" },
+        "isExtra": { "type": "boolean" },
+        "extraMode": { "type": "string", "enum": ["package", "productivity", "hours"] },
+        "unitLabel": { "type": "string", "maxLength": 60 },
+        "unitValue": { "type": "number" }
+      },
+      "required": ["id", "userId", "dutyTypeId", "date"]
+    },
+    "Override": {
+      "title": "Override",
+      "description": "Ajustes individuais de eventos do Google Calendar para um usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "ignore": { "type": "boolean" },
+        "locationOverride": { "type": "string", "maxLength": 128 },
+        "hoursOverride": { "type": "number" },
+        "valueOverride": { "type": "number" },
+        "hasValueOverride": { "type": "boolean" },
+        "received": { "type": "boolean" },
+        "budgetMonthKeyOverride": { "type": "string", "maxLength": 20 },
+        "budgetMonthKey": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["id", "userId", "eventId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Configurações e agenda em cache isoladas por UID do usuário."
+    },
+    "/gastos/{gastoId}": {
+      "schema": { "$ref": "#/entities/Gasto" },
+      "description": "Gastos pessoais isolados por userId."
+    },
+    "/manualShifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/ManualShift" },
+      "description": "Plantões manuais e extras isolados por userId."
+    },
+    "/overrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/Override" },
+      "description": "Sobrescritas de eventos da agenda isoladas por userId."
+    }
+  }
+}
