@@ -1,4 +1,4 @@
-import { RefreshCw, Settings, LogOut, Calendar, Eye, EyeOff, Sparkles, CheckCircle2, Plus, HelpCircle } from 'lucide-react';
+import { RefreshCw, Settings, LogOut, Calendar, Eye, EyeOff, Sparkles, CheckCircle2, HelpCircle } from 'lucide-react';
 
 interface HeaderProps {
   currentUserEmail: string;
@@ -14,7 +14,6 @@ interface HeaderProps {
   isPrivacyActive: boolean;
   onTogglePrivacy: () => void;
   isCalendarMode?: boolean;
-  onAddManualShift?: () => void;
 }
 
 export default function Header({
@@ -31,54 +30,54 @@ export default function Header({
   isPrivacyActive,
   onTogglePrivacy,
   isCalendarMode = true,
-  onAddManualShift,
 }: HeaderProps) {
   const parsedSyncDate = lastSync ? new Date(lastSync) : null;
   const syncDate = parsedSyncDate && !isNaN(parsedSyncDate.getTime()) ? parsedSyncDate : null;
 
   return (
-    <header className="bg-white/90 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-slate-150/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4" id="app-header">
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50/80 border border-emerald-100/80 flex items-center justify-center text-[#3d7a68] shadow-2xs relative group">
-            <Calendar className="w-5 h-5 transition-transform group-hover:scale-110" />
-            <Sparkles className="w-3.5 h-3.5 text-amber-500 absolute -top-1 -right-1 animate-pulse" />
+    <header
+      className="bg-white/95 backdrop-blur-md px-3.5 py-3 sm:px-5 sm:py-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-2.5"
+      id="app-header"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50/90 border border-emerald-100 flex items-center justify-center text-[#3d7a68] shrink-0 relative">
+            <Calendar className="w-4.5 h-4.5" />
+            <Sparkles className="w-3 h-3 text-amber-500 absolute -top-1 -right-1" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-display text-2xl font-black text-slate-900 tracking-tight">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="font-display text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-none">
                 OrgaNice
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider bg-emerald-50 text-[#3d7a68] border border-emerald-200/60 uppercase">
+              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider bg-emerald-50 text-[#3d7a68] border border-emerald-200/60 uppercase">
                 PRO
               </span>
               {isOfflineMode && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 animate-pulse">
-                  Modo local
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
+                  Local
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5" id="sync-info-text">
+            <p className="text-[11px] text-slate-500 flex items-center gap-1.5 truncate mt-0.5" id="sync-info-text">
               {currentUserEmail && (
-                <span className="font-medium text-slate-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" />
-                  {currentUserEmail}
+                <span className="font-medium text-slate-600 inline-flex items-center gap-1 truncate max-w-[190px] sm:max-w-none">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <span className="truncate">{currentUserEmail}</span>
                 </span>
               )}
               {isCalendarMode ? (
-                <>
-                  {totalEvents > 0 && (
-                    <span className="text-slate-400">
-                      · <span className="font-semibold text-slate-700">{recognizedCount}</span> plantões ({totalEvents} eventos)
-                    </span>
-                  )}
-                  <span className="text-slate-400">
-                    · {isSyncing ? 'Sincronizando...' : syncDate ? `Atualizado: ${syncDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Dados locais carregados'}
-                  </span>
-                </>
+                <span className="text-slate-400 hidden sm:inline">
+                  · {totalEvents > 0 ? `${recognizedCount} plantões (${totalEvents} eventos) · ` : ''}
+                  {isSyncing
+                    ? 'Sincronizando...'
+                    : syncDate
+                    ? `Atualizado ${syncDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+                    : 'Local'}
+                </span>
               ) : (
-                <span className="text-slate-400">
-                  · <span className="font-semibold text-slate-700">{recognizedCount}</span> plantão(ões) no mês · <span className="font-semibold text-[#3d7a68]">Modo manual</span>
+                <span className="text-slate-400 shrink-0">
+                  · {recognizedCount} no mês
                 </span>
               )}
             </p>
@@ -86,71 +85,65 @@ export default function Header({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 self-end md:self-auto flex-wrap justify-end">
+      <div className="flex items-center gap-1.5 justify-end flex-wrap">
         <button
           type="button"
           onClick={onOpenGuide}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200/90 bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-xs font-bold shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-[11px] font-bold active:scale-95 transition cursor-pointer"
           title="Como usar o OrgaNice"
           id="header-guide-btn"
         >
-          <HelpCircle className="w-4 h-4 text-[#3d7a68]" />
+          <HelpCircle className="w-3.5 h-3.5 text-[#3d7a68]" />
           <span>Como usar</span>
         </button>
 
         <button
+          type="button"
           onClick={onTogglePrivacy}
-          className={`flex items-center justify-center p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center justify-center p-2 rounded-xl border text-xs font-bold transition cursor-pointer ${
             isPrivacyActive
-              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs'
-              : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50 hover:border-slate-300'
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
           }`}
           title={isPrivacyActive ? 'Exibir valores (sair do modo privado)' : 'Ocultar valores (entrar no modo privado)'}
           id="header-privacy-btn"
         >
-          {isPrivacyActive ? <EyeOff className="w-4 h-4 text-indigo-600" /> : <Eye className="w-4 h-4 text-slate-600" />}
+          {isPrivacyActive ? <EyeOff className="w-3.5 h-3.5 text-indigo-600" /> : <Eye className="w-3.5 h-3.5" />}
         </button>
 
         <button
+          type="button"
           onClick={onOpenSettings}
-          className="flex items-center gap-2 px-3.5 py-2 border border-slate-200/90 rounded-xl bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-xs font-bold shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-[11px] font-bold active:scale-95 transition cursor-pointer"
           id="header-settings-btn"
         >
-          <Settings className="w-4 h-4 text-slate-500" />
+          <Settings className="w-3.5 h-3.5 text-slate-500" />
           <span>Regras</span>
         </button>
 
-        {isCalendarMode ? (
+        {isCalendarMode && (
           <button
+            type="button"
             onClick={onSync}
             disabled={isSyncing}
-            className="flex items-center gap-2 px-4 py-2 bg-[#3d7a68] hover:bg-[#326556] text-white rounded-xl text-xs font-bold shadow-2xs hover:shadow-xs active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3d7a68] hover:bg-[#326556] text-white rounded-xl text-[11px] font-bold active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
             id="header-sync-btn"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
             <span>{isSyncing ? 'Atualizando...' : 'Sincronizar'}</span>
           </button>
-        ) : (
-          <button
-            onClick={onAddManualShift}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#3d7a68] hover:bg-[#326556] text-white rounded-xl text-xs font-bold shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer"
-            id="header-add-manual-btn"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Novo Plantão</span>
-          </button>
         )}
 
         <button
+          type="button"
           onClick={onLogout}
-          className="flex items-center justify-center p-2.5 border border-slate-200/80 hover:border-red-200 hover:bg-red-50/80 text-slate-500 hover:text-red-600 rounded-xl text-xs font-bold transition-all cursor-pointer"
+          className="flex items-center justify-center p-2 border border-slate-200 hover:border-red-200 hover:bg-red-50/80 text-slate-500 hover:text-red-600 rounded-xl transition cursor-pointer"
           title="Sair da conta"
           id="header-logout-btn"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-3.5 h-3.5" />
         </button>
       </div>
     </header>
   );
 }
-

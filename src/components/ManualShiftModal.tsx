@@ -315,26 +315,37 @@ export default function ManualShiftModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden max-h-[90vh] flex flex-col">
+    <div
+      className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] sm:max-h-[90vh] flex flex-col border-t sm:border border-slate-200/80">
+        {/* Mobile Drag Handle */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-gray-50/70">
+          <span className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-gray-50/70">
+          <div className="flex items-center gap-2.5">
             <div className={`p-2 rounded-xl ${isIndependentExtra ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-[#3d7a68]'}`}>
               {isIndependentExtra ? <Sparkles className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
             </div>
             <div>
               <h3 className="font-display text-sm font-extrabold text-gray-900">
-                {isIndependentExtra ? 'Novo Plantão Extra' : `Novo Plantão - ${activeDutyType?.name}`}
+                {isIndependentExtra ? 'Novo Plantão Extra' : `Novo Plantão — ${activeDutyType?.name}`}
               </h3>
               <p className="text-[11px] text-gray-500">
                 {isIndependentExtra
-                  ? 'Independente das regras de horários e valores dos demais plantões'
-                  : 'Lançamento manual associado à tabela deste hospital'}
+                  ? 'Independente das regras de horários e valores'
+                  : 'Lançamento associado à tabela deste hospital'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 hover:bg-gray-200/60 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer"
           >
@@ -731,7 +742,7 @@ export default function ManualShiftModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50">
+        <div className="flex items-center justify-end gap-2 px-5 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] sm:py-3 border-t border-gray-100 bg-gray-50">
           <button
             type="button"
             onClick={onClose}

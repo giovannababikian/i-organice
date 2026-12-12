@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
-import { Calendar, RefreshCw, LogOut, Lock, AlertTriangle, Sparkles, LayoutDashboard, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound } from 'lucide-react';
+import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, History, Receipt } from 'lucide-react';
 import {
   auth,
   initAuth,
@@ -36,14 +36,15 @@ import { fetchCalendarEvents } from './lib/calendar';
 import { getAllShifts, getMonthsList, todayKey, compareKeys, addMonthsToKey } from './lib/calculations';
 import GSIButton from './components/GSIButton';
 import Header from './components/Header';
-import Dashboard from './components/Dashboard';
+import HistoricoView from './components/HistoricoView';
+import GastosView from './components/GastosView';
 import SettingsModal from './components/SettingsModal';
 import ManualShiftModal from './components/ManualShiftModal';
 import Investments from './components/Investments';
 import CalendarView from './components/CalendarView';
 import GuideModal from './components/GuideModal';
 import { AppConfig, Gasto, ManualShift, Override, CalendarEvent, DutyType, DutyTypeHistoryItem } from './types';
-import { fmtBRL, getMonthlySummary } from './lib/calculationsHelper';
+import { getMonthlySummary } from './lib/calculationsHelper';
 
 export default function App() {
   // Auth state
@@ -75,7 +76,7 @@ export default function App() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   // UI state
-  const [activeTab, setActiveTab] = useState<'painel' | 'calendar' | 'investimentos'>('painel');
+  const [activeTab, setActiveTab] = useState<'home' | 'historico' | 'gastos' | 'investimentos'>('home');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const openGuideOnLoginRef = useRef(false);
   const [isPrivacyActive, setIsPrivacyActive] = useState<boolean>(() => {
@@ -363,7 +364,7 @@ export default function App() {
       setUser(null);
       setToken(null);
       setNeedsAuth(true);
-      setActiveTab('painel');
+      setActiveTab('home');
       setIsGuideOpen(false);
       openGuideOnLoginRef.current = false;
       setSelectedAuthMode('choose');
@@ -1404,7 +1405,7 @@ export default function App() {
             </div>
 
             {selectedAuthMode === 'choose' && (
-              <div className="w-full space-y-3 border-t border-gray-100 pt-5 text-left" id="auth-mode-selector">
+              <div className="w-full space-y-3 border-t border-gray-100 pt-5 text-center" id="auth-mode-selector">
                 <button
                   type="button"
                   onClick={() => {
@@ -1412,14 +1413,14 @@ export default function App() {
                     setLoginError(null);
                     setNativeInfoMessage(null);
                   }}
-                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-center gap-3.5 cursor-pointer group shadow-2xs"
+                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-center flex items-center justify-center gap-3 cursor-pointer group shadow-2xs"
                   id="choose-google-mode-btn"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#3d7a68] border border-emerald-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Calendar className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#3d7a68] border border-emerald-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <Calendar className="w-4.5 h-4.5" />
                   </div>
                   <span className="font-display font-extrabold text-sm text-gray-900">
-                    Usar com Google Agenda
+                    Conectar ao Google Agenda
                   </span>
                 </button>
 
@@ -1431,14 +1432,14 @@ export default function App() {
                     setLoginError(null);
                     setNativeInfoMessage(null);
                   }}
-                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-center gap-3.5 cursor-pointer group shadow-2xs"
+                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-center flex items-center justify-center gap-3 cursor-pointer group shadow-2xs"
                   id="choose-native-mode-btn"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                    <Mail className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <Mail className="w-4.5 h-4.5" />
                   </div>
                   <span className="font-display font-extrabold text-sm text-gray-900">
-                    Login Nativo (Sem Google Agenda)
+                    E-mail e senha
                   </span>
                 </button>
               </div>
@@ -1673,7 +1674,7 @@ export default function App() {
         </div>
       ) : (
         // Application Dashboard View
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] md:py-8 space-y-6" id="dashboard-view">
+        <main className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:py-6 space-y-4" id="dashboard-view">
           {config && user ? (
             <>
               {syncError && (() => {
@@ -1754,80 +1755,64 @@ export default function App() {
                 isPrivacyActive={isPrivacyActive}
                 onTogglePrivacy={handleTogglePrivacy}
                 isCalendarMode={isCalendarMode}
-                onAddManualShift={() => handleOpenManualShiftModal()}
               />
 
-              <div className="bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 flex items-center gap-1 overflow-x-auto" id="main-tab-switcher">
+              {/* Desktop Horizontal Navigation */}
+              <div className="hidden md:flex bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 items-center gap-1" id="main-tab-switcher">
                 <button
-                  onClick={() => setActiveTab('painel')}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'painel'
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    activeTab === 'home'
                       ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Painel & Indicadores</span>
+                  <Home className="w-4 h-4" />
+                  <span>Home · Agenda</span>
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('calendar')}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all duration-200 whitespace-nowrap cursor-pointer ${
-                    activeTab === 'calendar'
+                  type="button"
+                  onClick={() => setActiveTab('historico')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    activeTab === 'historico'
                       ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Calendar className="w-4 h-4" />
-                  <span>Agenda de Plantões</span>
+                  <History className="w-4 h-4" />
+                  <span>Histórico</span>
                 </button>
 
                 <button
+                  type="button"
+                  onClick={() => setActiveTab('gastos')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    activeTab === 'gastos'
+                      ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                >
+                  <Receipt className="w-4 h-4" />
+                  <span>Gastos</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveTab('investimentos')}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
                     activeTab === 'investimentos'
                       ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
                   <TrendingUp className="w-4 h-4" />
-                  <span>Investimentos & Aportes</span>
+                  <span>Investimentos</span>
                 </button>
               </div>
 
-              {activeTab === 'painel' && (
-                <Dashboard
-                  shifts={allEvaluatedShifts}
-                  gastos={gastos}
-                  dutyTypes={config.dutyTypes}
-                  rawEvents={rawEvents}
-                  overrides={overrides}
-                  months={monthsList}
-                  selectedMonth={selectedMonth}
-                  onMonthChange={setSelectedMonth}
-                  onAddGasto={handleAddGasto}
-                  onDeleteGasto={handleDeleteGasto}
-                  onDeleteGastoFull={handleDeleteGastoFull}
-                  onUpdateGasto={handleUpdateGasto}
-                  onToggleGastoPaid={handleToggleGastoPaid}
-                  onUpdateShift={handleUpdateShift}
-                  onUpdateShiftScope={handleUpdateShiftScope}
-                  onUpdateDutyTypeRule={handleUpdateDutyTypeRule}
-                  onToggleReceived={handleToggleReceived}
-                  onSetShiftsReceived={handleSetShiftsReceived}
-                  onIgnoreShift={handleIgnoreShift}
-                  onAddManualShiftTrigger={handleOpenManualShiftModal}
-                  onExportCSV={handleExportCSV}
-                  taxPercentage={config.taxPercentage}
-                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
-                  isPrivacyActive={isPrivacyActive}
-                  expenseCategories={config?.expenseCategories || ['Aluguel', 'Mercado', 'Refeição', 'Saúde', 'Transporte', 'Lazer']}
-                  userId={user.uid}
-                  isCalendarMode={isCalendarMode}
-                />
-              )}
-
-              {activeTab === 'calendar' && (
+              {activeTab === 'home' && (
                 <CalendarView
                   shifts={allEvaluatedShifts}
                   rawEvents={rawEvents}
@@ -1842,6 +1827,46 @@ export default function App() {
                   onUpdateDutyTypeRule={handleUpdateDutyTypeRule}
                   onAddManualShiftTrigger={handleOpenManualShiftModal}
                   isCalendarMode={isCalendarMode}
+                />
+              )}
+
+              {activeTab === 'historico' && (
+                <HistoricoView
+                  shifts={allEvaluatedShifts}
+                  gastos={gastos}
+                  dutyTypes={config.dutyTypes}
+                  rawEvents={rawEvents}
+                  months={monthsList}
+                  selectedMonth={selectedMonth}
+                  onMonthChange={setSelectedMonth}
+                  onUpdateShift={handleUpdateShift}
+                  onUpdateShiftScope={handleUpdateShiftScope}
+                  onUpdateDutyTypeRule={handleUpdateDutyTypeRule}
+                  onToggleReceived={handleToggleReceived}
+                  onSetShiftsReceived={handleSetShiftsReceived}
+                  onIgnoreShift={handleIgnoreShift}
+                  onAddManualShiftTrigger={handleOpenManualShiftModal}
+                  onExportCSV={handleExportCSV}
+                  taxPercentage={config.taxPercentage}
+                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
+                  isPrivacyActive={isPrivacyActive}
+                  isCalendarMode={isCalendarMode}
+                />
+              )}
+
+              {activeTab === 'gastos' && (
+                <GastosView
+                  gastos={gastos}
+                  months={monthsList}
+                  selectedMonth={selectedMonth}
+                  onMonthChange={setSelectedMonth}
+                  onAddGasto={handleAddGasto}
+                  onDeleteGasto={handleDeleteGasto}
+                  onDeleteGastoFull={handleDeleteGastoFull}
+                  onUpdateGasto={handleUpdateGasto}
+                  onToggleGastoPaid={handleToggleGastoPaid}
+                  isPrivacyActive={isPrivacyActive}
+                  expenseCategories={config?.expenseCategories || ['Aluguel', 'Mercado', 'Refeição', 'Saúde', 'Transporte', 'Lazer']}
                 />
               )}
 
@@ -1866,6 +1891,79 @@ export default function App() {
                   isPrivacyActive={isPrivacyActive}
                 />
               )}
+
+              {/* Mobile Fixed Bottom Navigation Bar */}
+              <nav
+                aria-label="Navegação principal"
+                id="mobile-bottom-nav"
+                className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 pb-[env(safe-area-inset-bottom)]"
+              >
+                <div className="grid grid-cols-4 h-14">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('home')}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'home' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'home' && (
+                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <Home className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
+                    <span className={`text-[10px] ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
+                      Home
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('historico')}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'historico' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'historico' && (
+                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <History className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
+                    <span className={`text-[10px] ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
+                      Histórico
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('gastos')}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'gastos' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'gastos' && (
+                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <Receipt className="w-5 h-5" strokeWidth={activeTab === 'gastos' ? 2.4 : 1.8} />
+                    <span className={`text-[10px] ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
+                      Gastos
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('investimentos')}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'investimentos' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'investimentos' && (
+                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <TrendingUp className="w-5 h-5" strokeWidth={activeTab === 'investimentos' ? 2.4 : 1.8} />
+                    <span className={`text-[10px] ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
+                      Investir
+                    </span>
+                  </button>
+                </div>
+              </nav>
 
               <GuideModal
                 isOpen={isGuideOpen}
@@ -1907,8 +2005,11 @@ export default function App() {
                   pendingIgnoreShiftId.startsWith('ms-') ||
                   manualShifts.some((m) => m.id === pendingIgnoreShiftId);
                 return (
-                  <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-2xl max-w-sm w-full p-6 space-y-4">
+                  <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50 animate-fade-in">
+                    <div className="bg-white rounded-t-3xl sm:rounded-2xl border-t sm:border border-gray-100 shadow-2xl max-w-sm w-full p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4">
+                      <div className="sm:hidden flex justify-center -mt-2 pb-1">
+                        <span className="w-10 h-1 rounded-full bg-slate-300" />
+                      </div>
                       <div className="flex items-start gap-3">
                         <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-red-500 shrink-0">
                           <AlertTriangle className="w-5 h-5" />
@@ -1928,14 +2029,14 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setPendingIgnoreShiftId(null)}
-                          className="px-3.5 py-1.5 border border-gray-200 text-gray-600 font-bold hover:bg-gray-100 rounded-lg text-xs cursor-pointer transition"
+                          className="px-3.5 py-2 border border-gray-200 text-gray-600 font-bold hover:bg-gray-100 rounded-xl text-xs cursor-pointer transition"
                         >
                           Cancelar
                         </button>
                         <button
                           type="button"
                           onClick={handleConfirmIgnoreShift}
-                          className="px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-xs cursor-pointer transition"
+                          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer transition"
                         >
                           {isManualTarget ? 'Excluir plantão' : 'Ignorar evento'}
                         </button>
