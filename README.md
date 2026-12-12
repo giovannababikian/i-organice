@@ -37,11 +37,12 @@ git push -u origin main
 ### 3. Configurar autenticação no Firebase Console
 
 1. Copie o domínio gerado no Netlify (ex.: `meu-organice.netlify.app` ou seu domínio personalizado).
-2. Abra o **Firebase Console** → projeto **hidden-freedom-6l2lq**.
+2. Abra o **Firebase Console** → projeto **organice-c3b3e**.
 3. Vá em **Authentication** → **Settings** → **Authorized domains** → **Add domain**.
 4. Cole o domínio do Netlify (sem `https://`) e salve.
 5. Para usar o **Login Nativo (e-mail, senha e recuperação por e-mail)**, vá em **Authentication** → **Sign-in method** → **Add new provider** → **Email/Password**, ative **Email/Password** e clique em **Save**.
-6. Caso utilize o **Modo Google Agenda** e o Google Cloud OAuth Consent Screen ainda esteja em modo **Testing**, adicione os e-mails permitidos em **Test users** (ou publique o app no Google Cloud Console para liberar para qualquer conta Google).
+6. Em **Firestore Database → Rules**, publique o conteúdo do arquivo `firestore.rules` deste projeto.
+7. Para o **Modo Google Agenda**, ative a **Google Calendar API** e publique a tela de permissão OAuth (**Publicar aplicativo**) no Google Cloud Console do projeto **organice-c3b3e**.
 
 ## Desenvolvimento Local
 
