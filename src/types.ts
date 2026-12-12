@@ -73,6 +73,7 @@ export interface AppConfig {
   investments?: InvestmentConfig;
   expenseCategories?: string[];
   weekStartDay?: 'sunday' | 'monday';
+  hasSeenGuide?: boolean;
 }
 
 export interface Gasto {

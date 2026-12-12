@@ -188,6 +188,8 @@ export const getFirebaseAuthErrorMessage = (error: any): string => {
       return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
     case 'auth/operation-not-allowed':
       return 'O login por e-mail e senha ainda precisa ser ativado no Firebase Console (Authentication → Sign-in method → E-mail/senha).';
+    case 'auth/unauthorized-domain':
+      return 'Este domínio ainda não foi autorizado no Firebase Console (Authentication → Settings → Authorized domains).';
     case 'auth/network-request-failed':
       return 'Falha de conexão com a internet. Verifique sua rede e tente novamente.';
     case 'auth/popup-closed-by-user':

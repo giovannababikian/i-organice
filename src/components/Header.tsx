@@ -1,4 +1,4 @@
-import { RefreshCw, Settings, LogOut, Calendar, Eye, EyeOff, Sparkles, CheckCircle2, Plus } from 'lucide-react';
+import { RefreshCw, Settings, LogOut, Calendar, Eye, EyeOff, Sparkles, CheckCircle2, Plus, HelpCircle } from 'lucide-react';
 
 interface HeaderProps {
   currentUserEmail: string;
@@ -6,6 +6,7 @@ interface HeaderProps {
   totalEvents: number;
   lastSync: string | null;
   onOpenSettings: () => void;
+  onOpenGuide: () => void;
   onSync: () => void;
   onLogout: () => void;
   isSyncing: boolean;
@@ -22,6 +23,7 @@ export default function Header({
   totalEvents,
   lastSync,
   onOpenSettings,
+  onOpenGuide,
   onSync,
   onLogout,
   isSyncing,
@@ -84,7 +86,18 @@ export default function Header({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 self-end md:self-auto">
+      <div className="flex items-center gap-2 self-end md:self-auto flex-wrap justify-end">
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200/90 bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-xs font-bold shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer"
+          title="Como usar o OrgaNice"
+          id="header-guide-btn"
+        >
+          <HelpCircle className="w-4 h-4 text-[#3d7a68]" />
+          <span>Como usar</span>
+        </button>
+
         <button
           onClick={onTogglePrivacy}
           className={`flex items-center justify-center p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${

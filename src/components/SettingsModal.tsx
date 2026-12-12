@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Trash2, Plus, Info, Copy, Calendar } from 'lucide-react';
+import { X, Trash2, Plus, Copy, Calendar, BookOpen, SlidersHorizontal, ArrowLeft } from 'lucide-react';
 import { AppConfig, DutyType, Rule, Tier } from '@/src/types';
 
 function hasDutyTypeValueChanged(oldDt: DutyType, newDt: DutyType): boolean {
@@ -72,6 +72,7 @@ export default function SettingsModal({
   });
   const [effectiveScope, setEffectiveScope] = useState<'from_month' | 'all'>('from_month');
   const [confirmDeleteDtId, setConfirmDeleteDtId] = useState<string | null>(null);
+  const [settingsTab, setSettingsTab] = useState<'rules' | 'instructions'>('rules');
 
   useEffect(() => {
     if (isOpen && config) {
@@ -79,6 +80,7 @@ export default function SettingsModal({
       setSaveSuccess(false);
       setShowPromptDateModal(false);
       setConfirmDeleteDtId(null);
+      setSettingsTab('rules');
     }
   }, [isOpen, config]);
 
@@ -400,14 +402,147 @@ export default function SettingsModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600 transition"
+            className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
+        {/* Sub-tabs inside Regras */}
+        <div className="px-6 py-2.5 border-b border-gray-100 bg-slate-50/70 flex items-center gap-2" id="settings-modal-tabs">
+          <button
+            type="button"
+            onClick={() => setSettingsTab('rules')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              settingsTab === 'rules'
+                ? 'bg-white text-[#3d7a68] shadow-2xs border border-slate-200/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }`}
+            id="settings-tab-rules-btn"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Regras e Valores</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsTab('instructions')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              settingsTab === 'instructions'
+                ? 'bg-white text-[#3d7a68] shadow-2xs border border-slate-200/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            }`}
+            id="settings-tab-instructions-btn"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Instruções</span>
+          </button>
+        </div>
+
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {settingsTab === 'instructions' ? (
+            <div className="space-y-6 max-w-3xl" id="settings-instructions-content">
+              <div className="space-y-1">
+                <h3 className="font-display text-base font-extrabold text-gray-900">
+                  Como preencher cada regra sem erros
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Resumo direto do que cada campo faz no cálculo dos seus plantões.
+                </p>
+              </div>
+
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <h4 className="text-sm font-bold text-gray-900">01. Parâmetros gerais e impostos</h4>
+                <div className="space-y-2 text-xs text-gray-600 leading-relaxed">
+                  {isCalendarMode && (
+                    <p>
+                      <strong>Meses para trás e para frente:</strong> Define quantos meses passados e futuros o app lê da sua Google Agenda ao sincronizar.
+                    </p>
+                  )}
+                  <p>
+                    <strong>Início da semana na agenda:</strong> Define se o calendário começa no domingo ou na segunda-feira.
+                  </p>
+                  <p>
+                    <strong>Dedução de impostos (%):</strong> Percentual descontado automaticamente apenas nos locais marcados como <em>Bruto</em>.
+                  </p>
+                  <p>
+                    <strong>Sugestão de investimento (%):</strong> Meta mensal de aporte calculada sobre sua Renda Real.
+                  </p>
+                  <p>
+                    <strong>Investimento prévio (R$):</strong> Valor que você já tinha investido antes de usar o OrgaNice.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <h4 className="text-sm font-bold text-gray-900">02. Cadastro de cada tipo de plantão</h4>
+                <div className="space-y-2 text-xs text-gray-600 leading-relaxed">
+                  <p>
+                    <strong>Nome do plantão:</strong> Nome do hospital, clínica ou fonte de renda mostrado nos relatórios.
+                  </p>
+                  {isCalendarMode && (
+                    <p>
+                      <strong>Palavras-chave (Agenda):</strong> Termos separados por vírgula. Se o título ou local do evento na Google Agenda tiver um deles, o plantão é reconhecido sozinho.
+                    </p>
+                  )}
+                  <p>
+                    <strong>Modo de Cálculo — Por Hora:</strong> Multiplica a duração do plantão pelo valor/hora da regra de horário correspondente.
+                  </p>
+                  <p>
+                    <strong>Modo de Cálculo — Pacote Mensal Fixo:</strong> Soma o valor fixo integral uma vez por mês em que houver plantão naquele local.
+                  </p>
+                  <p>
+                    <strong>Modo de Cálculo — Por Quantidade:</strong> Multiplica a quantidade informada (ex.: questões, laudos) pelo valor da faixa atingida.
+                  </p>
+                  <p>
+                    <strong>Tipo de Renda:</strong> Escolha <em>Líquido</em> se já cai sem descontos, ou <em>Bruto</em> para o app descontar a taxa de imposto na Renda Real.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <h4 className="text-sm font-bold text-gray-900">03. Ciclo, dia do pagamento e orçamento</h4>
+                <div className="space-y-2 text-xs text-gray-600 leading-relaxed">
+                  <p>
+                    <strong>Início e Fim do Ciclo (Dia):</strong> Período de apuração do hospital. Exemplo: dia 1 ao dia 31, ou dia 16 ao dia 15 do mês seguinte.
+                  </p>
+                  <p>
+                    <strong>Pgto (+X meses) e Dia Pgto:</strong> Quando o dinheiro cai na conta. Exemplo: +1 mês e dia 15 significa que o plantão de agosto cai em 15 de setembro.
+                  </p>
+                  <p>
+                    <strong>Uso Orçamento:</strong> Define em qual mês o valor aparece para pagar contas. Use <em>Mês do Pgto (+0)</em> para gastar no mesmo mês ou <em>Mês Seguinte (+1)</em> se você recebe no fim do mês (ex.: dia 28) para pagar contas do mês seguinte.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-gray-100 pt-4">
+                <h4 className="text-sm font-bold text-gray-900">04. Reajuste de valores e plantões extras</h4>
+                <div className="space-y-2 text-xs text-gray-600 leading-relaxed">
+                  <p>
+                    <strong>Alterar valor nas Regras:</strong> Ao salvar um novo valor, você escolhe se ele vale só a partir de um mês específico (mantendo o histórico anterior intacto) ou para todos os meses.
+                  </p>
+                  <p>
+                    <strong>Edição pontual no Painel:</strong> Clicar em um plantão no Painel permite ajustar só aquele evento ou só aquele mês, sem mudar as regras fixas.
+                  </p>
+                  <p>
+                    <strong>Plantão Extra:</strong> Ganhos avulsos lançados pelo botão <em>+ Plantão Extra</em> não alteram os valores padrão das suas regras.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab('rules')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#3d7a68] hover:text-[#3d7a68] text-slate-700 text-xs font-bold transition cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Voltar para Regras e Valores</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
             <div>
               <h3 className="font-sans text-sm font-semibold text-gray-700 mb-3">
@@ -902,6 +1037,8 @@ export default function SettingsModal({
               ))}
             </div>
           </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}

@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
 import { Calendar, RefreshCw, LogOut, Lock, AlertTriangle, Sparkles, LayoutDashboard, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound } from 'lucide-react';
 import {
@@ -36,6 +36,7 @@ import SettingsModal from './components/SettingsModal';
 import ManualShiftModal from './components/ManualShiftModal';
 import Investments from './components/Investments';
 import CalendarView from './components/CalendarView';
+import GuideModal from './components/GuideModal';
 import { AppConfig, Gasto, ManualShift, Override, CalendarEvent, DutyType, DutyTypeHistoryItem } from './types';
 import { fmtBRL, getMonthlySummary } from './lib/calculationsHelper';
 
@@ -70,6 +71,8 @@ export default function App() {
 
   // UI state
   const [activeTab, setActiveTab] = useState<'painel' | 'calendar' | 'investimentos'>('painel');
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const openGuideOnLoginRef = useRef(false);
   const [isPrivacyActive, setIsPrivacyActive] = useState<boolean>(() => {
     return localStorage.getItem('isPrivacyActive') === 'true';
   });
@@ -154,6 +157,7 @@ export default function App() {
     setSyncError(null);
     setLastSyncAt(null);
     setIsSettingsOpen(false);
+    setIsGuideOpen(false);
     setIsManualShiftModalOpen(false);
     setSelectedManualShiftDutyType(null);
     setManualShiftDefaultDate(undefined);
@@ -198,6 +202,12 @@ export default function App() {
       if (auth.currentUser?.uid !== uid) return;
       setConfig(userConfig);
       localStorage.setItem(`config_${uid}`, JSON.stringify(userConfig));
+
+      const hasSeenGuide = Boolean(userConfig.hasSeenGuide || localStorage.getItem(`guide_seen_${uid}`) === 'true');
+      if (openGuideOnLoginRef.current || !hasSeenGuide) {
+        setIsGuideOpen(true);
+      }
+      openGuideOnLoginRef.current = false;
 
       // Buscar dados atualizados no Firestore (sem eventos Google Agenda no modo nativo/manual)
       const [userGastos, userManualShifts, userOverrides, userCalendarEvents] = await Promise.all([
@@ -262,6 +272,8 @@ export default function App() {
     try {
       const res = await googleSignIn();
       if (res) {
+        openGuideOnLoginRef.current = true;
+        setIsGuideOpen(true);
         setUser(res.user);
         setToken(res.accessToken);
         setNeedsAuth(false);
@@ -312,10 +324,14 @@ export default function App() {
 
     setIsLoggingIn(true);
     try {
-      const loggedUser =
-        nativeAuthAction === 'register'
-          ? await emailSignUp(trimmedEmail, nativePassword)
-          : await emailSignIn(trimmedEmail, nativePassword);
+      const isNewAccount = nativeAuthAction === 'register';
+      const loggedUser = isNewAccount
+        ? await emailSignUp(trimmedEmail, nativePassword)
+        : await emailSignIn(trimmedEmail, nativePassword);
+      if (isNewAccount) {
+        openGuideOnLoginRef.current = true;
+        setIsGuideOpen(true);
+      }
       setUser(loggedUser);
       setToken(null);
       setNeedsAuth(false);
@@ -327,12 +343,24 @@ export default function App() {
     }
   };
 
+  const handleDismissGuide = () => {
+    setIsGuideOpen(false);
+    if (!user) return;
+    localStorage.setItem(`guide_seen_${user.uid}`, 'true');
+    if (config && !config.hasSeenGuide) {
+      handleSaveConfig({ ...config, hasSeenGuide: true });
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await logout();
       setUser(null);
       setToken(null);
       setNeedsAuth(true);
+      setActiveTab('painel');
+      setIsGuideOpen(false);
+      openGuideOnLoginRef.current = false;
       setSelectedAuthMode('choose');
       setNativeAuthAction('login');
       setNativeEmail('');
@@ -1260,10 +1288,6 @@ export default function App() {
               </h1>
             </div>
 
-            <p className="text-sm text-gray-500 leading-relaxed max-w-sm">
-              Escolha como deseja utilizar o app antes de fazer login: sincronizando com o Google Agenda ou com cadastro manual dos plantões.
-            </p>
-
             {selectedAuthMode === 'choose' && (
               <div className="w-full space-y-3 border-t border-gray-100 pt-5 text-left" id="auth-mode-selector">
                 <button
@@ -1273,20 +1297,15 @@ export default function App() {
                     setLoginError(null);
                     setNativeInfoMessage(null);
                   }}
-                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-start gap-3.5 cursor-pointer group shadow-2xs"
+                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-center gap-3.5 cursor-pointer group shadow-2xs"
                   id="choose-google-mode-btn"
                 >
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#3d7a68] border border-emerald-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     <Calendar className="w-5 h-5" />
                   </div>
-                  <div className="space-y-0.5">
-                    <span className="font-display font-extrabold text-sm text-gray-900 block">
-                      Usar com Google Agenda
-                    </span>
-                    <span className="text-xs text-gray-500 leading-relaxed block">
-                      Entre com sua conta Google para importar seus plantões automaticamente da agenda.
-                    </span>
-                  </div>
+                  <span className="font-display font-extrabold text-sm text-gray-900">
+                    Usar com Google Agenda
+                  </span>
                 </button>
 
                 <button
@@ -1297,20 +1316,15 @@ export default function App() {
                     setLoginError(null);
                     setNativeInfoMessage(null);
                   }}
-                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-start gap-3.5 cursor-pointer group shadow-2xs"
+                  className="w-full p-4 rounded-xl border border-gray-200 hover:border-[#3d7a68] hover:bg-emerald-50/40 transition-all text-left flex items-center gap-3.5 cursor-pointer group shadow-2xs"
                   id="choose-native-mode-btn"
                 >
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 border border-slate-200/80 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <div className="space-y-0.5">
-                    <span className="font-display font-extrabold text-sm text-gray-900 block">
-                      Login Nativo (Sem Google Agenda)
-                    </span>
-                    <span className="text-xs text-gray-500 leading-relaxed block">
-                      Entre com e-mail e senha (com recuperação por e-mail) e lance seus plantões manualmente.
-                    </span>
-                  </div>
+                  <span className="font-display font-extrabold text-sm text-gray-900">
+                    Login Nativo (Sem Google Agenda)
+                  </span>
                 </button>
               </div>
             )}
@@ -1617,6 +1631,7 @@ export default function App() {
                 totalEvents={rawEvents.length}
                 lastSync={isSyncing ? null : lastSyncAt}
                 onOpenSettings={() => setIsSettingsOpen(true)}
+                onOpenGuide={() => setIsGuideOpen(true)}
                 onSync={handleSyncCalendar}
                 onLogout={handleLogout}
                 isSyncing={isSyncing}
@@ -1736,6 +1751,16 @@ export default function App() {
                   isPrivacyActive={isPrivacyActive}
                 />
               )}
+
+              <GuideModal
+                isOpen={isGuideOpen}
+                isCalendarMode={isCalendarMode}
+                isSyncing={isSyncing}
+                onClose={handleDismissGuide}
+                onOpenSettings={() => setIsSettingsOpen(true)}
+                onSyncCalendar={handleSyncCalendar}
+                onAddManualShift={() => handleOpenManualShiftModal()}
+              />
 
               <SettingsModal
                 config={config}
