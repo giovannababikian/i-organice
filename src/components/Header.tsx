@@ -2,8 +2,6 @@ import { RefreshCw, Settings, LogOut, Calendar, Eye, EyeOff, Sparkles, CheckCirc
 
 interface HeaderProps {
   currentUserEmail: string;
-  recognizedCount: number;
-  totalEvents: number;
   lastSync: string | null;
   onOpenSettings: () => void;
   onOpenGuide: () => void;
@@ -18,8 +16,6 @@ interface HeaderProps {
 
 export default function Header({
   currentUserEmail,
-  recognizedCount,
-  totalEvents,
   lastSync,
   onOpenSettings,
   onOpenGuide,
@@ -59,27 +55,21 @@ export default function Header({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 flex items-center gap-1.5 truncate mt-0.5" id="sync-info-text">
+            <p className="text-[11px] text-slate-500 flex items-center gap-1.5 min-w-0 mt-0.5" id="sync-info-text">
               {currentUserEmail && (
-                <span className="font-medium text-slate-600 inline-flex items-center gap-1 truncate max-w-[190px] sm:max-w-none">
+                <span className="font-medium text-slate-600 inline-flex items-center gap-1 truncate max-w-[165px] sm:max-w-none">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                   <span className="truncate">{currentUserEmail}</span>
                 </span>
               )}
-              {isCalendarMode ? (
-                <span className="text-slate-400 hidden sm:inline">
-                  · {totalEvents > 0 ? `${recognizedCount} plantões (${totalEvents} eventos) · ` : ''}
-                  {isSyncing
-                    ? 'Sincronizando...'
-                    : syncDate
-                    ? `Atualizado ${syncDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                    : 'Local'}
-                </span>
-              ) : (
-                <span className="text-slate-400 shrink-0">
-                  · {recognizedCount} no mês
-                </span>
-              )}
+              <span className="text-slate-400 shrink-0 tabular-nums">
+                {currentUserEmail ? '· ' : ''}
+                {isSyncing
+                  ? 'Sincronizando...'
+                  : syncDate
+                  ? `Atualizado ${syncDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Local'}
+              </span>
             </p>
           </div>
         </div>
@@ -114,11 +104,12 @@ export default function Header({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 hover:text-[#3d7a68] hover:border-[#3d7a68] text-[11px] font-bold active:scale-95 transition cursor-pointer"
+          className="flex items-center justify-center p-2 border border-slate-200 rounded-xl bg-white text-slate-600 hover:text-[#3d7a68] hover:border-[#3d7a68] active:scale-95 transition cursor-pointer"
+          title="Regras e Configurações"
+          aria-label="Regras e Configurações"
           id="header-settings-btn"
         >
-          <Settings className="w-3.5 h-3.5 text-slate-500" />
-          <span>Regras</span>
+          <Settings className="w-3.5 h-3.5" />
         </button>
 
         {isCalendarMode && (

@@ -688,23 +688,20 @@ export default function CalendarView({
                               e.stopPropagation();
                               openShiftDetail(s);
                             }}
-                            className={`w-full text-left px-2 py-1 rounded-lg border text-[11px] leading-snug cursor-pointer transition hover:shadow-xs active:scale-[0.99] ${dtColor.bg}`}
+                            className="w-full text-left px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50/90 border border-slate-200/80 hover:border-slate-300 text-[11px] leading-snug cursor-pointer transition active:scale-[0.99]"
                           >
-                            <div className="flex items-center justify-between gap-1.5">
-                              <span className="flex items-center gap-1.5 min-w-0">
-                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dtColor.badge}`} />
-                                <span className="font-bold truncate">{s.title || s.dutyTypeName}</span>
-                              </span>
-                              {s.received ? (
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                              ) : (
-                                <Clock className="w-3 h-3 text-amber-600 shrink-0" />
-                              )}
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dtColor.badge}`} />
+                              <span className="font-semibold text-slate-800 truncate">{s.title || s.dutyTypeName}</span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] opacity-85 pl-3">
-                              <span className="truncate">{timeStr}</span>
-                              <span className="font-display font-extrabold tabular-nums shrink-0">
+                            <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] pl-3">
+                              <span className="text-slate-400 truncate tabular-nums">{timeStr}</span>
+                              <span
+                                className={`font-display font-bold tabular-nums shrink-0 ${
+                                  s.received ? 'text-[#3d7a68]' : 'text-slate-700'
+                                }`}
+                              >
                                 {formatVal(s.value)}
                               </span>
                             </div>
@@ -817,35 +814,27 @@ export default function CalendarView({
                     <div
                       key={s.id}
                       onClick={() => openShiftDetail(s)}
-                      className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/40 active:bg-slate-100/70 flex items-center justify-between gap-2.5 cursor-pointer transition"
+                      className="p-3 rounded-xl border border-slate-200/80 bg-white active:bg-slate-50 flex items-center justify-between gap-2.5 cursor-pointer transition"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span className={`w-2.5 h-8 rounded-full shrink-0 ${dtColor.badge}`} />
+                        <span className={`w-1 h-7 rounded-full shrink-0 ${dtColor.badge}`} />
                         <div className="min-w-0 flex-1">
-                          <h4 className="font-extrabold text-xs text-slate-900 truncate">
+                          <h4 className="font-bold text-xs text-slate-900 truncate">
                             {s.title || s.dutyTypeName}
                           </h4>
-                          <p className="text-[11px] text-slate-500 truncate">
+                          <p className="text-[11px] text-slate-500 truncate tabular-nums">
                             {s.dutyTypeName} · {s.displayAmount || `${s.hours}h`}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="text-right">
-                          <span className="font-display font-extrabold text-xs text-slate-900 tabular-nums block">
-                            {formatVal(s.value)}
-                          </span>
-                          <span className={`text-[10px] font-bold inline-flex items-center gap-0.5 ${s.received ? 'text-emerald-700' : 'text-amber-700'}`}>
-                            {s.received ? (
-                              <>
-                                <CheckCircle2 className="w-2.5 h-2.5" /> Recebido
-                              </>
-                            ) : (
-                              'Pendente'
-                            )}
-                          </span>
-                        </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-display font-extrabold text-xs text-slate-900 tabular-nums block">
+                          {formatVal(s.value)}
+                        </span>
+                        <span className={`text-[10px] font-semibold ${s.received ? 'text-[#3d7a68]' : 'text-slate-400'}`}>
+                          {s.received ? 'Recebido' : 'Pendente'}
+                        </span>
                       </div>
                     </div>
                   );
@@ -930,19 +919,23 @@ export default function CalendarView({
                             key={s.id}
                             type="button"
                             onClick={() => openShiftDetail(s)}
-                            className={`w-full text-left p-2 rounded-xl border text-xs space-y-1 cursor-pointer transition hover:shadow-xs ${dtColor.bg}`}
+                            className="w-full text-left p-2 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 text-xs space-y-1 cursor-pointer transition"
                           >
-                            <div className="flex items-start justify-between gap-1">
-                              <span className="font-extrabold leading-snug line-clamp-2">{s.title || s.dutyTypeName}</span>
-                              {s.received ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                              ) : (
-                                <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                              )}
+                            <div className="flex items-start gap-1.5">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${dtColor.badge}`} />
+                              <span className="font-semibold text-slate-800 leading-snug line-clamp-2">
+                                {s.title || s.dutyTypeName}
+                              </span>
                             </div>
-                            <div className="text-[11px] opacity-85 flex items-center justify-between gap-1">
-                              <span>{s.displayAmount || `${s.hours}h`}</span>
-                              <span className="font-display font-bold tabular-nums">{formatVal(s.value)}</span>
+                            <div className="text-[11px] flex items-center justify-between gap-1 pl-3">
+                              <span className="text-slate-400 tabular-nums">{s.displayAmount || `${s.hours}h`}</span>
+                              <span
+                                className={`font-display font-bold tabular-nums ${
+                                  s.received ? 'text-[#3d7a68]' : 'text-slate-700'
+                                }`}
+                              >
+                                {formatVal(s.value)}
+                              </span>
                             </div>
                           </button>
                         );
@@ -1012,14 +1005,14 @@ export default function CalendarView({
                     <div
                       key={s.id}
                       onClick={() => openShiftDetail(s)}
-                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition hover:shadow-xs ${dtColor.bg}`}
+                      className="p-3.5 rounded-2xl border border-slate-200/80 bg-white hover:border-slate-300 flex items-center justify-between gap-3 cursor-pointer transition"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dtColor.badge}`} />
-                          <h4 className="font-extrabold text-sm text-slate-900 truncate">{s.title || s.dutyTypeName}</h4>
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${dtColor.badge}`} />
+                          <h4 className="font-bold text-sm text-slate-900 truncate">{s.title || s.dutyTypeName}</h4>
                         </div>
-                        <p className="text-xs text-slate-600 flex items-center gap-2 pl-4">
+                        <p className="text-xs text-slate-500 flex items-center gap-2 pl-4 tabular-nums">
                           <span>{s.displayAmount || `${s.hours}h`}</span>
                           <span aria-hidden="true">·</span>
                           <span className="truncate">{s.dutyTypeName}</span>
@@ -1038,8 +1031,8 @@ export default function CalendarView({
                           }}
                           className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
                             s.received
-                              ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-[#3d7a68]'
+                              ? 'bg-[#3d7a68] text-white border-[#3d7a68]'
+                              : 'bg-white text-slate-600 border-slate-200 hover:border-[#3d7a68]'
                           }`}
                         >
                           {s.received ? 'Recebido' : 'Pendente'}

@@ -65,7 +65,7 @@ export default function GuideModal({
                 01. Configure suas Regras primeiro
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Clique em <strong>Regras</strong> no topo da tela para cadastrar cada local de trabalho.</p>
+                <p>Toque no ícone de <strong>engrenagem</strong> no topo da tela para cadastrar cada local de trabalho.</p>
                 <p>Defina o valor, se a renda é bruta ou líquida, o dia de fechamento e o dia do pagamento.</p>
                 {isCalendarMode ? (
                   <p>Em <strong>Palavras-chave</strong>, escreva o termo usado no título do evento na sua Google Agenda.</p>
@@ -101,7 +101,7 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Plantões</strong>, veja a listagem por local, valores, regras e estatísticas.</p>
+                <p>Na aba <strong>Plantões</strong>, veja a listagem agrupada por local, valores e regras.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
                 <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
               </div>
@@ -109,10 +109,10 @@ export default function GuideModal({
 
             <div className="rounded-xl border border-slate-200/80 p-4 space-y-2 bg-slate-50/40">
               <h3 className="font-display text-sm font-extrabold text-slate-900">
-                04. Acompanhe Agenda e Investimentos
+                04. Analise Gráficos e Investimentos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Home</strong>, veja sua agenda por mês, semana, dia ou lista e toque em qualquer plantão.</p>
+                <p>Na aba <strong>Gráficos / Estatísticas</strong>, visualize tendências, saldo real e distribuição de horas por local.</p>
                 <p>Na aba <strong>Investir</strong>, registre seus aportes mensais e acompanhe suas metas.</p>
                 <p>Use o botão de <strong>olho</strong> no topo para ocultar seus valores financeiros quando estiver em público.</p>
               </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
-import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, ClipboardList, Receipt } from 'lucide-react';
+import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, ClipboardList, Receipt, BarChart3 } from 'lucide-react';
 import {
   auth,
   initAuth,
@@ -37,6 +37,7 @@ import { getAllShifts, getMonthsList, todayKey, compareKeys, addMonthsToKey } fr
 import GSIButton from './components/GSIButton';
 import Header from './components/Header';
 import HistoricoView from './components/HistoricoView';
+import EstatisticasView from './components/EstatisticasView';
 import GastosView from './components/GastosView';
 import SettingsModal from './components/SettingsModal';
 import ManualShiftModal from './components/ManualShiftModal';
@@ -76,7 +77,7 @@ export default function App() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   // UI state
-  const [activeTab, setActiveTab] = useState<'home' | 'historico' | 'gastos' | 'investimentos'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'historico' | 'estatisticas' | 'gastos' | 'investimentos'>('home');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const openGuideOnLoginRef = useRef(false);
   const [isPrivacyActive, setIsPrivacyActive] = useState<boolean>(() => {
@@ -1893,8 +1894,6 @@ export default function App() {
 
               <Header
                 currentUserEmail={user.email || ''}
-                recognizedCount={allEvaluatedShifts.filter((s) => (s.budgetMonthKey || s.paymentMonthKey) === selectedMonth).length}
-                totalEvents={visibleRawEvents.length}
                 lastSync={isSyncing ? null : lastSyncAt}
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 onOpenGuide={() => setIsGuideOpen(true)}
@@ -1908,7 +1907,7 @@ export default function App() {
               />
 
               {/* Desktop Horizontal Navigation */}
-              <div className="hidden md:flex bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 items-center gap-1" id="main-tab-switcher">
+              <div className="hidden md:flex bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 items-center gap-1 overflow-x-auto" id="main-tab-switcher">
                 <button
                   type="button"
                   onClick={() => setActiveTab('home')}
@@ -1933,6 +1932,19 @@ export default function App() {
                 >
                   <ClipboardList className="w-4 h-4" />
                   <span>Plantões</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('estatisticas')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    activeTab === 'estatisticas'
+                      ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  <span>Estatísticas e Gráficos</span>
                 </button>
 
                 <button
@@ -1988,7 +2000,6 @@ export default function App() {
               {activeTab === 'historico' && (
                 <HistoricoView
                   shifts={allEvaluatedShifts}
-                  gastos={gastos}
                   dutyTypes={config.dutyTypes}
                   rawEvents={visibleRawEvents}
                   months={monthsList}
@@ -2002,10 +2013,23 @@ export default function App() {
                   onIgnoreShift={handleIgnoreShift}
                   onAddManualShiftTrigger={handleOpenManualShiftModal}
                   onExportCSV={handleExportCSV}
+                  isPrivacyActive={isPrivacyActive}
+                  isCalendarMode={isCalendarMode}
+                />
+              )}
+
+              {activeTab === 'estatisticas' && (
+                <EstatisticasView
+                  shifts={allEvaluatedShifts}
+                  gastos={gastos}
+                  dutyTypes={config.dutyTypes}
+                  months={monthsList}
+                  selectedMonth={selectedMonth}
+                  onMonthChange={setSelectedMonth}
+                  onExportCSV={handleExportCSV}
                   taxPercentage={config.taxPercentage}
                   investmentSuggestionPercentage={config.investmentSuggestionPercentage}
                   isPrivacyActive={isPrivacyActive}
-                  isCalendarMode={isCalendarMode}
                 />
               )}
 
@@ -2053,7 +2077,7 @@ export default function App() {
                 id="mobile-bottom-nav"
                 className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 pb-[env(safe-area-inset-bottom)]"
               >
-                <div className="grid grid-cols-4 h-14">
+                <div className="grid grid-cols-5 h-14">
                   <button
                     type="button"
                     onClick={() => setActiveTab('home')}
@@ -2062,10 +2086,10 @@ export default function App() {
                     }`}
                   >
                     {activeTab === 'home' && (
-                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <Home className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
                       Home
                     </span>
                   </button>
@@ -2078,11 +2102,28 @@ export default function App() {
                     }`}
                   >
                     {activeTab === 'historico' && (
-                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <ClipboardList className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
                       Plantões
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('estatisticas')}
+                    aria-label="Estatísticas e Gráficos"
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'estatisticas' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'estatisticas' && (
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <BarChart3 className="w-5 h-5" strokeWidth={activeTab === 'estatisticas' ? 2.4 : 1.8} />
+                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'estatisticas' ? 'font-extrabold' : 'font-medium'}`}>
+                      Gráficos
                     </span>
                   </button>
 
@@ -2094,10 +2135,10 @@ export default function App() {
                     }`}
                   >
                     {activeTab === 'gastos' && (
-                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <Receipt className="w-5 h-5" strokeWidth={activeTab === 'gastos' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
                       Gastos
                     </span>
                   </button>
@@ -2110,10 +2151,10 @@ export default function App() {
                     }`}
                   >
                     {activeTab === 'investimentos' && (
-                      <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <TrendingUp className="w-5 h-5" strokeWidth={activeTab === 'investimentos' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
                       Investir
                     </span>
                   </button>
