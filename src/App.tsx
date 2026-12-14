@@ -1936,19 +1936,6 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('estatisticas')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
-                    activeTab === 'estatisticas'
-                      ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                  }`}
-                >
-                  <BarChart3 className="w-4 h-4" />
-                  <span>Estatísticas e Gráficos</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setActiveTab('gastos')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
                     activeTab === 'gastos'
@@ -1958,6 +1945,19 @@ export default function App() {
                 >
                   <Receipt className="w-4 h-4" />
                   <span>Gastos</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('estatisticas')}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+                    activeTab === 'estatisticas'
+                      ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  <span>Estatísticas</span>
                 </button>
 
                 <button
@@ -2089,7 +2089,7 @@ export default function App() {
                       <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <Home className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
                       Home
                     </span>
                   </button>
@@ -2105,25 +2105,8 @@ export default function App() {
                       <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <ClipboardList className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
                       Plantões
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('estatisticas')}
-                    aria-label="Estatísticas e Gráficos"
-                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
-                      activeTab === 'estatisticas' ? 'text-slate-900' : 'text-slate-500'
-                    }`}
-                  >
-                    {activeTab === 'estatisticas' && (
-                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
-                    )}
-                    <BarChart3 className="w-5 h-5" strokeWidth={activeTab === 'estatisticas' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'estatisticas' ? 'font-extrabold' : 'font-medium'}`}>
-                      Gráficos
                     </span>
                   </button>
 
@@ -2138,8 +2121,25 @@ export default function App() {
                       <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <Receipt className="w-5 h-5" strokeWidth={activeTab === 'gastos' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
                       Gastos
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('estatisticas')}
+                    aria-label="Estatísticas"
+                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                      activeTab === 'estatisticas' ? 'text-slate-900' : 'text-slate-500'
+                    }`}
+                  >
+                    {activeTab === 'estatisticas' && (
+                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
+                    )}
+                    <BarChart3 className="w-5 h-5" strokeWidth={activeTab === 'estatisticas' ? 2.4 : 1.8} />
+                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'estatisticas' ? 'font-extrabold' : 'font-medium'}`}>
+                      Estatísticas
                     </span>
                   </button>
 
@@ -2154,7 +2154,7 @@ export default function App() {
                       <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
                     <TrendingUp className="w-5 h-5" strokeWidth={activeTab === 'investimentos' ? 2.4 : 1.8} />
-                    <span className={`text-[10px] whitespace-nowrap ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
+                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
                       Investir
                     </span>
                   </button>
