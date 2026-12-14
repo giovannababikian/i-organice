@@ -579,7 +579,7 @@ export default function ManualShiftModal({
                       value={unitValue}
                       onChange={(e) => handleUnitValueChange(e.target.value)}
                       placeholder="Ex: 90.00"
-                      className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-800 bg-white focus:outline-[#3d7a68] font-mono"
+                      className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-800 bg-white focus:outline-[#3d7a68] font-semibold tabular-nums"
                     />
                   </div>
                 </div>
@@ -607,7 +607,7 @@ export default function ManualShiftModal({
                       value={unitValue}
                       onChange={(e) => handleUnitValueChange(e.target.value)}
                       placeholder="Ex: 150.00"
-                      className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-800 bg-white focus:outline-[#3d7a68] font-mono"
+                      className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-800 bg-white focus:outline-[#3d7a68] font-semibold tabular-nums"
                     />
                   </div>
                 </div>
@@ -672,7 +672,7 @@ export default function ManualShiftModal({
                   setHasEditedValueManually(true);
                 }}
                 placeholder={isIndependentExtra ? 'Ex: 1500.00' : 'Valor calculado automaticamente'}
-                className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-900 focus:outline-[#3d7a68] font-mono font-bold"
+                className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-900 focus:outline-[#3d7a68] font-display font-bold tabular-nums"
               />
             </div>
 

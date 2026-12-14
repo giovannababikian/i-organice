@@ -72,7 +72,7 @@ const CustomTooltip = ({ active, payload, label, isPrivacyActive }: any) => {
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color || item.fill }} />
                 {item.name}:
               </span>
-              <span className="font-mono font-bold" style={{ color: item.color || item.fill }}>
+              <span className="font-display font-bold tabular-nums" style={{ color: item.color || item.fill }}>
                 {formatValue(item)}
               </span>
             </div>
@@ -684,7 +684,7 @@ export default function HistoricoView({
                       </div>
 
                       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        <span className="font-mono font-black text-xs sm:text-sm text-slate-900 tabular-nums">
+                        <span className="font-display font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums">
                           {fmtBRL(group.totalValue)}
                         </span>
 
@@ -735,7 +735,7 @@ export default function HistoricoView({
 
                                 <div className="min-w-0 flex-1 space-y-1">
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <span className="font-mono text-xs font-extrabold text-slate-800 tabular-nums">
+                                    <span className="font-display text-xs font-extrabold text-slate-800 tabular-nums">
                                       {dateFormatted}
                                     </span>
                                     <span className="text-xs font-bold text-slate-900 truncate">
@@ -745,7 +745,7 @@ export default function HistoricoView({
 
                                   {/* Mandatory Rules & Status Inline Metadata */}
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
-                                    <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                                    <span className="font-semibold text-slate-700 tabular-nums">
                                       {s.displayAmount || `${s.hours}h`}
                                     </span>
                                     <span aria-hidden="true">·</span>
@@ -813,7 +813,7 @@ export default function HistoricoView({
 
                               {/* Right: Value + Pencil Edit + Delete */}
                               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                                <span className="font-mono font-black text-xs sm:text-sm text-slate-900 tabular-nums">
+                                <span className="font-display font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums">
                                   {fmtBRL(s.value)}
                                 </span>
                                 <button
@@ -872,13 +872,13 @@ export default function HistoricoView({
                 <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Renda do Mês</span>
                 <ArrowUpRight className="w-4 h-4 text-[#3d7a68]" />
               </div>
-              <p className="text-base sm:text-xl font-black text-slate-900 tabular-nums leading-tight">
+              <p className="font-display text-base sm:text-xl font-extrabold text-slate-900 tabular-nums leading-tight">
                 {fmtBRL(totalIncome)}
               </p>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[10px] text-slate-500 tabular-nums">
                 Real ({taxPercentage}%): <strong className="text-slate-700">{fmtBRL(rendaReal)}</strong>
               </p>
-              <p className="text-[9px] text-slate-400">
+              <p className="text-[9px] text-slate-400 tabular-nums">
                 Líq: {fmtBRL(liquidaIncome)} · Brut: {fmtBRL(brutaIncome)}
               </p>
             </div>
@@ -888,13 +888,13 @@ export default function HistoricoView({
                 <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Gastos</span>
                 <ArrowDownRight className="w-4 h-4 text-rose-600" />
               </div>
-              <p className="text-base sm:text-xl font-black text-rose-600 tabular-nums leading-tight">
+              <p className="font-display text-base sm:text-xl font-extrabold text-rose-600 tabular-nums leading-tight">
                 {fmtBRL(totalExpenses)}
               </p>
-              <p className="text-[10px] text-emerald-700 font-semibold">
+              <p className="text-[10px] text-emerald-700 font-semibold tabular-nums">
                 Pago: {fmtBRL(paidExpensesTotal)}
               </p>
-              <p className="text-[10px] text-amber-700 font-semibold">
+              <p className="text-[10px] text-amber-700 font-semibold tabular-nums">
                 Pendente: {fmtBRL(pendingExpensesTotal)}
               </p>
             </div>
@@ -904,10 +904,10 @@ export default function HistoricoView({
                 <span className="text-[10px] font-extrabold text-[#2d5c4e] uppercase tracking-wider">Saldo Geral</span>
                 <DollarSign className="w-4 h-4 text-[#3d7a68]" />
               </div>
-              <p className={`text-base sm:text-xl font-black tabular-nums leading-tight ${balanceSemImpostos >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
+              <p className={`font-display text-base sm:text-xl font-extrabold tabular-nums leading-tight ${balanceSemImpostos >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
                 {fmtBRL(balanceSemImpostos)}
               </p>
-              <p className="text-[10px] text-[#2d5c4e]">
+              <p className="text-[10px] text-[#2d5c4e] tabular-nums">
                 Saldo real: <strong className={balanceReal >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}>{fmtBRL(balanceReal)}</strong>
               </p>
             </div>
@@ -917,7 +917,7 @@ export default function HistoricoView({
                 <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider">Sugestão Investir</span>
                 <PiggyBank className="w-4 h-4 text-amber-600" />
               </div>
-              <p className="text-base sm:text-xl font-black text-amber-700 tabular-nums leading-tight">
+              <p className="font-display text-base sm:text-xl font-extrabold text-amber-700 tabular-nums leading-tight">
                 {fmtBRL(suggestedInvest)}
               </p>
               <p className="text-[10px] text-amber-800/80">
@@ -1106,7 +1106,7 @@ export default function HistoricoView({
                               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }} />
                               <span className="truncate">{item.name}</span>
                             </span>
-                            <span className="font-mono font-bold text-slate-800 shrink-0">{pct}%</span>
+                            <span className="font-display font-bold text-slate-800 shrink-0 tabular-nums">{pct}%</span>
                           </div>
                         );
                       })}
@@ -1199,7 +1199,7 @@ export default function HistoricoView({
                         <span className="font-bold text-slate-800 truncate">{item.name}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono font-bold text-slate-700">{item.value}h</span>
+                        <span className="font-display font-bold text-slate-700 tabular-nums">{item.value}h</span>
                         <span className="text-[10px] font-extrabold bg-[#e7f1ee] text-[#3d7a68] px-2 py-0.5 rounded-full">
                           {item.percentage}%
                         </span>

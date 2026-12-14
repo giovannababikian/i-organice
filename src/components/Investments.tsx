@@ -324,7 +324,7 @@ export default function Investments({
 
             <div className="pt-2.5 border-t border-slate-100 flex flex-col gap-1">
               <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Valor investido total</span>
-              <h2 className="text-xl md:text-2xl font-black text-emerald-600 tracking-tight leading-none">
+              <h2 className="font-display text-xl md:text-2xl font-extrabold text-emerald-600 tracking-tight leading-none tabular-nums">
                 {fmtBRL(totalInvestedTotal)}
               </h2>
               <div className="flex justify-between text-[9px] text-slate-500 font-medium pt-1">
@@ -475,7 +475,7 @@ export default function Investments({
 
           <div className="bg-white/80 backdrop-blur-xs p-3 rounded-xl border border-emerald-200 border-l-4 border-l-emerald-500">
             <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">Montante em 31/12</span>
-            <span className="text-lg font-black text-emerald-600 block leading-tight">{fmtBRL(forecastedBalance)}</span>
+            <span className="font-display text-lg font-extrabold text-emerald-600 block leading-tight tabular-nums">{fmtBRL(forecastedBalance)}</span>
             {estimatedProfit > 0 && (
               <span className="text-[8px] text-emerald-700 font-medium block mt-1">
                 Rendimento Estimado: +{fmtBRL(estimatedProfit)} (a {investments.yieldRate}% a.a.)
@@ -724,15 +724,15 @@ export default function Investments({
           <div className="bg-slate-900 text-white p-4.5 rounded-2xl border border-slate-800 flex flex-col justify-between hover:scale-[1.01] transition duration-200 shadow-sm">
             <div>
               <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider block">O número mágico da liberdade</span>
-              <h3 className="text-xl font-black text-white tracking-tight mt-1 leading-none">{fmtBRL(magicNestEgg)}</h3>
-              <p className="text-[8px] text-slate-400 mt-1 leading-relaxed">
+              <h3 className="font-display text-xl font-extrabold text-white tracking-tight mt-1 leading-none tabular-nums">{fmtBRL(magicNestEgg)}</h3>
+              <p className="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
                 Este é o patrimônio líquido investido necessário para gerar {fmtBRL(targetPassive)} de renda passiva mensal eterna (com taxa anual de {calcRealAnnualRate}% a.a.), sem nunca consumir o principal!
               </p>
             </div>
             <div className="pt-3.5 border-t border-slate-800 mt-3">
               <div className="flex items-center justify-between text-[10px]">
                 <span className="text-slate-400 font-medium">Progresso</span>
-                <span className="text-indigo-400 font-extrabold">{percentageOfMagic}%</span>
+                <span className="text-indigo-400 font-extrabold tabular-nums">{percentageOfMagic}%</span>
               </div>
               <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1">
                 <div 
@@ -748,27 +748,27 @@ export default function Investments({
             <div>
               <span className="text-[9px] font-bold text-indigo-600 uppercase tracking-wider block">Tempo até o objetivo</span>
               {yearsToGoal === Infinity ? (
-                <h3 className="text-xl font-black text-gray-800 tracking-tight mt-1 leading-none">
+                <h3 className="font-display text-xl font-extrabold text-gray-800 tracking-tight mt-1 leading-none">
                   {realAnnualRate <= 0 && targetPassive > 0 ? 'Informe taxa > 0%' : 'Aporte zerado'}
                 </h3>
               ) : yearsToGoal === 0 ? (
-                <h3 className="text-xl font-black text-emerald-600 tracking-tight mt-1 leading-none">Atingido! 🎉</h3>
+                <h3 className="font-display text-xl font-extrabold text-emerald-600 tracking-tight mt-1 leading-none">Atingido! 🎉</h3>
               ) : (
-                <h3 className="text-xl font-black text-gray-800 tracking-tight mt-1 leading-none">
+                <h3 className="font-display text-xl font-extrabold text-gray-800 tracking-tight mt-1 leading-none tabular-nums">
                   {yearsToGoal} {yearsToGoal === 1 ? 'ano' : 'anos'}
                   <span className="text-[10px] text-gray-400 font-semibold block mt-0.5 leading-none">
                     ({Math.round(monthsToGoal)} meses de trabalho)
                   </span>
                 </h3>
               )}
-              <p className="text-[8px] text-gray-400 mt-1.5 leading-relaxed">
+              <p className="text-[10px] text-gray-500 mt-1.5 leading-relaxed tabular-nums">
                 Calculado com base no seu saldo investido atual de <strong>{fmtBRL(totalInvestedTotal)}</strong> mais aportes recorrentes de <strong>{fmtBRL(monthlyInvestmentFromShifts)}/mês</strong> rendendo os {calcRealAnnualRate}% a.a. informados.
               </p>
             </div>
             
             <div className="pt-3 border-t border-gray-50 mt-2.5">
-              <span className="text-[8px] font-bold text-gray-500 uppercase tracking-wider block">Seu esforço equivale a:</span>
-              <span className="text-[10px] font-extrabold text-indigo-600 block mt-0.5">
+              <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wider block">Seu esforço equivale a:</span>
+              <span className="text-[11px] font-extrabold text-indigo-600 block mt-0.5 tabular-nums">
                 {shiftVal > 0 ? Math.round(totalShiftsSaved) : 0} de {shiftVal > 0 ? Math.round(totalShiftsNeeded) : 0} plantões acumulados
               </span>
             </div>
@@ -778,10 +778,10 @@ export default function Investments({
           <div className="bg-indigo-50/50 p-4.5 rounded-2xl border border-indigo-100/50 flex flex-col justify-between hover:shadow-md transition duration-200">
             <div>
               <span className="text-[9px] font-bold text-indigo-700 uppercase tracking-wider block">Caminho acelerado (meta 10 anos)</span>
-              <h3 className="text-lg font-black text-indigo-950 tracking-tight mt-1 leading-none">
+              <h3 className="font-display text-lg font-extrabold text-indigo-950 tracking-tight mt-1 leading-none tabular-nums">
                 {shiftsPerMonthFor10Years === 0 ? 'Já alcançado!' : `${shiftsPerMonthFor10Years} plantões/mês`}
               </h3>
-              <p className="text-[8px] text-indigo-800/80 mt-1 leading-relaxed">
+              <p className="text-[10px] text-indigo-800/80 mt-1.5 leading-relaxed tabular-nums">
                 Para alcançar sua independência financeira em exatamente 10 anos (120 meses), você precisaria investir o equivalent a <strong>{shiftsPerMonthFor10Years === 0 ? 'R$ 0' : fmtBRL(shiftsPerMonthFor10Years * shiftVal)}</strong> mensalmente.
               </p>
             </div>

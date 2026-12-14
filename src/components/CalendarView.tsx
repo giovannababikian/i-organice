@@ -643,7 +643,7 @@ export default function CalendarView({
 
                             <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] opacity-85 pl-3">
                               <span className="truncate">{timeStr}</span>
-                              <span className="font-mono font-extrabold tabular-nums shrink-0">
+                              <span className="font-display font-extrabold tabular-nums shrink-0">
                                 {formatVal(s.value)}
                               </span>
                             </div>
@@ -723,7 +723,7 @@ export default function CalendarView({
               <div className="flex items-center gap-2 shrink-0">
                 {selectedDayShifts.length > 0 && (
                   <div className="text-right">
-                    <span className="font-mono text-xs font-black text-slate-900 tabular-nums block">
+                    <span className="font-display text-xs font-extrabold text-slate-900 tabular-nums block">
                       {formatVal(selectedDayTotalValue)}
                     </span>
                     {selectedDayTotalHours > 0 && (
@@ -772,7 +772,7 @@ export default function CalendarView({
 
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-right">
-                          <span className="font-mono font-black text-xs text-slate-900 tabular-nums block">
+                          <span className="font-display font-extrabold text-xs text-slate-900 tabular-nums block">
                             {formatVal(s.value)}
                           </span>
                           <span className={`text-[10px] font-bold inline-flex items-center gap-0.5 ${s.received ? 'text-emerald-700' : 'text-amber-700'}`}>
@@ -881,7 +881,7 @@ export default function CalendarView({
                             </div>
                             <div className="text-[11px] opacity-85 flex items-center justify-between gap-1">
                               <span>{s.displayAmount || `${s.hours}h`}</span>
-                              <span className="font-mono font-bold tabular-nums">{formatVal(s.value)}</span>
+                              <span className="font-display font-bold tabular-nums">{formatVal(s.value)}</span>
                             </div>
                           </button>
                         );
@@ -966,7 +966,7 @@ export default function CalendarView({
                       </div>
 
                       <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="font-mono font-extrabold text-sm text-slate-900 tabular-nums">
+                        <span className="font-display font-extrabold text-sm text-slate-900 tabular-nums">
                           {formatVal(s.value)}
                         </span>
                         <button
@@ -1047,7 +1047,7 @@ export default function CalendarView({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums">
+                      <span className="font-display font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums">
                         {formatVal(s.value)}
                       </span>
                       <button
@@ -1182,7 +1182,7 @@ export default function CalendarView({
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-emerald-800 font-bold text-[10px]">Valor do Plantão</p>
-                    <p className="font-mono font-black text-lg text-emerald-950 mt-0.5 tabular-nums">
+                    <p className="font-display font-extrabold text-lg text-emerald-950 mt-0.5 tabular-nums">
                       {formatVal(selectedShift.value)}
                     </p>
                   </div>
