@@ -325,7 +325,7 @@ export default function GastosView({
           <span className="text-xs font-extrabold text-slate-700">
             {subTab === 'fixos' ? 'Despesas Fixas / Recorrentes' : 'Despesas Variáveis / Pontuais'}
           </span>
-          <span className="font-mono text-xs font-black text-rose-600 tabular-nums">
+          <span className="font-display text-xs sm:text-sm font-extrabold text-rose-600 tabular-nums">
             {fmtBRL(subTab === 'fixos' ? fixedTotal : variableTotal)}
           </span>
         </div>
@@ -371,7 +371,7 @@ export default function GastosView({
                           {isPaid ? 'Pago' : 'Pendente'}
                         </span>
                         {g.paymentDate && (
-                          <span className="text-slate-500 font-mono">
+                          <span className="text-slate-500 font-medium tabular-nums">
                             Venc: {g.paymentDate.split('-').reverse().join('/')}
                           </span>
                         )}
@@ -385,7 +385,7 @@ export default function GastosView({
                   </div>
 
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <span className={`font-mono font-black text-xs sm:text-sm tabular-nums ${isPaid ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <span className={`font-display font-extrabold text-xs sm:text-sm tabular-nums ${isPaid ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {fmtBRL(g.amount)}
                     </span>
                     <button
