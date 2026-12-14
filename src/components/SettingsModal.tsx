@@ -121,8 +121,9 @@ export default function SettingsModal({
       const msg = err?.message || String(err || '');
       const code = err?.code || '';
       if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
         setMigrationError(
-          'Este endereço não tem permissão para abrir o projeto antigo diretamente. Abra o OrgaNice em uma nova aba aqui pelo AI Studio, clique neste botão para migrar para a nuvem e depois use normalmente no Netlify.'
+          `O domínio${host ? ` "${host}"` : ''} não tem permissão para abrir o projeto antigo diretamente. Abra o OrgaNice em uma nova aba pelo AI Studio, clique neste botão para migrar para a nuvem e depois use normalmente no Netlify.`
         );
       } else if (code === 'auth/popup-closed-by-user' || msg.includes('closed-by-user')) {
         setMigrationError('A janela de seleção da conta Google foi fechada antes de concluir.');
@@ -185,7 +186,21 @@ export default function SettingsModal({
   };
 
   const executeSave = (finalConfig: AppConfig) => {
-    onSave(finalConfig);
+    const sanitizedConfig: AppConfig = {
+      ...finalConfig,
+      monthsBack: Math.min(36, Math.max(1, Number(finalConfig.monthsBack) || 15)),
+      monthsFwd: Math.min(12, Math.max(0, Number(finalConfig.monthsFwd) ?? 3)),
+      taxPercentage: Math.min(100, Math.max(0, Number(finalConfig.taxPercentage) ?? 12)),
+      investmentSuggestionPercentage: Math.min(100, Math.max(0, Number(finalConfig.investmentSuggestionPercentage) ?? 30)),
+      dutyTypes: (finalConfig.dutyTypes || []).map((dt) => ({
+        ...dt,
+        payDay: Math.min(31, Math.max(1, Number(dt.payDay) || 1)),
+        payOffsetMonths: Math.min(6, Math.max(0, Number(dt.payOffsetMonths) || 0)),
+        considerationStartDay: Math.min(31, Math.max(1, Number(dt.considerationStartDay) || 1)),
+        considerationEndDay: Math.min(31, Math.max(1, Number(dt.considerationEndDay) || 31)),
+      })),
+    };
+    onSave(sanitizedConfig);
     setSaveSuccess(true);
     setTimeout(() => {
       setSaveSuccess(false);

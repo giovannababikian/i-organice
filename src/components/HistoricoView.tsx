@@ -130,11 +130,17 @@ const PIE_COLORS = [
 
 const formatToYYYYMMDD = (date: Date | string | null | undefined) => {
   if (!date) return '';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  if (isNaN(d.getTime())) return '';
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  if (typeof date === 'string') {
+    const trimmed = date.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parsed = new Date(trimmed);
+    if (isNaN(parsed.getTime())) return '';
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }
+  if (isNaN(date.getTime())) return '';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 };
 
@@ -274,7 +280,6 @@ export default function HistoricoView({
     const isIndependentExtra =
       editingShift.dutyTypeId === 'avulso' ||
       Boolean(editingShift.isExtra) ||
-      editingShift.source === 'manual' ||
       !dutyTypes.some((d) => d.id === editingShift.dutyTypeId);
 
     const effectiveScope = isIndependentExtra ? 'single' : editSScope;
@@ -820,7 +825,7 @@ export default function HistoricoView({
             })()}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-              <div className="h-[250px] w-full" id="trend-chart-wrap">
+              <div className="h-[250px] w-full min-w-0" id="trend-chart-wrap">
                 <ResponsiveContainer width="100%" height="100%">
                   {chartView === 'completo' ? (
                     <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -998,7 +1003,7 @@ export default function HistoricoView({
 
             {hoursPieData.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                <div className="h-[190px] w-full">
+                <div className="h-[190px] w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={hoursPieData} cx="50%" cy="50%" innerRadius={36} outerRadius={68} paddingAngle={3} dataKey="value">
@@ -1227,7 +1232,7 @@ export default function HistoricoView({
                 <span className="text-xs font-bold text-slate-800">Status: Recebido / Pago</span>
               </label>
 
-              {editingShift.dutyTypeId === 'avulso' || editingShift.source === 'manual' || !dutyTypes.some((d) => d.id === editingShift.dutyTypeId) ? (
+              {editingShift.dutyTypeId === 'avulso' || Boolean(editingShift.isExtra) || !dutyTypes.some((d) => d.id === editingShift.dutyTypeId) ? (
                 <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-amber-900">
                   <div className="font-bold flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-amber-600" />

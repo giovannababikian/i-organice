@@ -146,13 +146,18 @@ export default function GastosView({
       setExpenseFormError('Preencha a descrição e um valor maior que zero.');
       return;
     }
+    const trimmedEnd = gTipo === 'recorrente' && gEnd ? gEnd.slice(0, 7) : null;
+    if (trimmedEnd && trimmedEnd < selectedMonth) {
+      setExpenseFormError('O mês final da recorrência não pode ser anterior ao mês inicial.');
+      return;
+    }
     setExpenseFormError(null);
     onAddGasto(
-      gDesc.trim(),
+      gDesc.trim().slice(0, 200),
       amount,
-      gCat.trim(),
+      gCat.trim().slice(0, 100),
       gTipo,
-      gTipo === 'recorrente' && gEnd ? gEnd.slice(0, 7) : null,
+      trimmedEnd,
       gPaymentDate || null,
       gPaid
     );
@@ -181,11 +186,20 @@ export default function GastosView({
       setEditGastoError('Preencha a descrição e um valor maior que zero.');
       return;
     }
+    const trimmedEnd = editGTipo === 'recorrente' && editGEnd ? editGEnd.slice(0, 7) : null;
+    const baseStart = editingGasto.type === 'recorrente' && editGScope === 'from_month'
+      ? (editGEffectiveMonth || selectedMonth)
+      : editingGasto.startMonth;
+    if (trimmedEnd && trimmedEnd < baseStart) {
+      setEditGastoError('O mês final da recorrência não pode ser anterior ao mês de início.');
+      return;
+    }
     setEditGastoError(null);
-    const isRecurrent = editingGasto.type === 'recorrente' || editGTipo === 'recorrente';
+    const wasRecurrent = editingGasto.type === 'recorrente';
+    const isRecurrentResult = editGTipo === 'recorrente';
     let updatedPaid = editingGasto.paid;
     let updatedPaidMonths = editingGasto.paidMonths ? [...editingGasto.paidMonths] : [];
-    if (!isRecurrent) {
+    if (!isRecurrentResult) {
       updatedPaid = editGPaid;
       updatedPaidMonths = editGPaid ? [selectedMonth] : [];
     } else {
@@ -199,16 +213,16 @@ export default function GastosView({
     onUpdateGasto(
       editingGasto.id,
       {
-        desc: editGDesc.trim(),
+        desc: editGDesc.trim().slice(0, 200),
         amount,
-        category: editGCat.trim(),
+        category: editGCat.trim().slice(0, 100),
         type: editGTipo,
-        endMonth: editGTipo === 'recorrente' && editGEnd ? editGEnd.slice(0, 7) : null,
+        endMonth: trimmedEnd,
         paymentDate: editGPaymentDate || null,
         paid: updatedPaid,
         paidMonths: updatedPaidMonths,
       },
-      isRecurrent ? editGScope : 'all',
+      wasRecurrent ? editGScope : 'all',
       editGEffectiveMonth
     );
     setEditingGasto(null);
@@ -494,6 +508,7 @@ export default function GastosView({
                 <label className="text-[10px] font-bold text-slate-400 uppercase">Descrição</label>
                 <input
                   type="text"
+                  maxLength={200}
                   value={gDesc}
                   onChange={(e) => setGDesc(e.target.value)}
                   placeholder="Ex: Aluguel, Supermercado, Internet"
@@ -629,6 +644,7 @@ export default function GastosView({
                 <label className="text-[10px] font-bold text-slate-400 uppercase">Descrição</label>
                 <input
                   type="text"
+                  maxLength={200}
                   value={editGDesc}
                   onChange={(e) => setEditGDesc(e.target.value)}
                   className="px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-[#3d7a68] w-full"
@@ -706,7 +722,7 @@ export default function GastosView({
                 </div>
               )}
 
-              {(editingGasto.type === 'recorrente' || editGTipo === 'recorrente') && (
+              {editingGasto.type === 'recorrente' && (
                 <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                     <Calendar className="w-4 h-4 text-[#3d7a68]" />

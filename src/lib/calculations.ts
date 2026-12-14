@@ -391,7 +391,9 @@ export function computeShiftCore(
   const budgetMonthKey = addMonthsToKey(paymentMonthKey, Number(dt.budgetMonthOffset) || 0);
   const { y: py, m: pm } = keyParts(paymentMonthKey);
   const payDay = Number(dt.payDay) || 1;
-  const paymentDate = new Date(py, pm - 1, payDay);
+  const lastDayOfMonth = new Date(py, pm, 0).getDate();
+  const safePayDay = Math.min(Math.max(1, payDay), lastDayOfMonth);
+  const paymentDate = new Date(py, pm - 1, safePayDay);
   const autoReceived = false;
 
   // Get effective values for this shift's payment month
@@ -569,7 +571,9 @@ export function manualToShift(m: ManualShift, dutyTypes: DutyType[]): Shift | nu
     // Plantão extra / independente: não depende de regras de horário nem altera valores dos demais plantões
     const hasValueOverride = m.valueOverride !== undefined && m.valueOverride !== null;
     const finalValue = hasValueOverride ? Number(m.valueOverride) : 0;
-    const dateStr = m.date || new Date().toISOString().slice(0, 10);
+    const nowLocal = new Date();
+    const fallbackToday = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+    const dateStr = m.date || fallbackToday;
     const isWd = weekdayOf(dateStr);
     const isWeekend = isWd === 0 || isWd === 6;
     const workMonthKey = dateStr.slice(0, 7);

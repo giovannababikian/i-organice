@@ -6,8 +6,10 @@ export const fetchCalendarEvents = async (
   monthsFwd: number
 ): Promise<CalendarEvent[]> => {
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth() - (monthsBack || 15), 1, 0, 0, 0, 0);
-  const end = new Date(now.getFullYear(), now.getMonth() + (monthsFwd || 3) + 1, 1, 23, 59, 59, 999);
+  const safeMonthsBack = monthsBack ?? 15;
+  const safeMonthsFwd = monthsFwd ?? 3;
+  const start = new Date(now.getFullYear(), now.getMonth() - safeMonthsBack, 1, 0, 0, 0, 0);
+  const end = new Date(now.getFullYear(), now.getMonth() + safeMonthsFwd + 1, 1, 23, 59, 59, 999);
 
   const startIso = start.toISOString();
   const endIso = end.toISOString();
@@ -103,6 +105,10 @@ export const fetchCalendarEvents = async (
           if (response.status === 401) {
             throw new Error('Unauthorized');
           }
+          if (cal.id === 'primary' && response.status === 403) {
+            const errBody = await response.text().catch(() => '');
+            throw new Error(`403 Forbidden: ${errBody || response.statusText}`);
+          }
           console.warn(`Failed to fetch events for calendar ${cal.id} (${cal.summary}):`, response.statusText);
           break;
         }
@@ -134,7 +140,7 @@ export const fetchCalendarEvents = async (
 
       return calendarEvents;
     } catch (error: any) {
-      if (error?.message === 'Unauthorized') {
+      if (error?.message === 'Unauthorized' || error?.message?.includes('403')) {
         throw error;
       }
       console.warn(`Error fetching events for calendar ${cal.id} (${cal.summary}):`, error);

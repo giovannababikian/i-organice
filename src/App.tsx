@@ -44,7 +44,7 @@ import Investments from './components/Investments';
 import CalendarView from './components/CalendarView';
 import GuideModal from './components/GuideModal';
 import { AppConfig, Gasto, ManualShift, Override, CalendarEvent, DutyType, DutyTypeHistoryItem } from './types';
-import { getMonthlySummary } from './lib/calculationsHelper';
+import { getMonthlySummary, getMonthlyExpenses } from './lib/calculationsHelper';
 
 export default function App() {
   // Auth state
@@ -110,6 +110,10 @@ export default function App() {
     if (err?.code === 'auth/missing-initial-state' || errMsg.includes('missing initial state') || errMsg.includes('sessionStorage')) {
       setSyncError(
         'iframe_detected: Erro de segurança do navegador (Iframe detectado). Por favor, clique no botão "Abrir em nova aba" no canto superior direito para permitir que o navegador salve suas credenciais com segurança.'
+      );
+    } else if (err?.code === 'auth/popup-blocked' || errMsg.includes('popup-blocked')) {
+      setSyncError(
+        'popup_blocked: O navegador bloqueou a janela de reconexão do Google. Toque em "Reconectar conta do Google" abaixo para autorizar a sincronização.'
       );
     } else if (errMsg.includes('disabled') || errMsg.includes('has not been used')) {
       setSyncError(
@@ -255,6 +259,9 @@ export default function App() {
           } catch (calErr: any) {
             console.log('Background calendar sync notification (using stored events):', calErr);
             localStorage.removeItem(`google_token_${uid}`);
+            if (auth.currentUser?.uid === uid) {
+              setToken(null);
+            }
           } finally {
             if (auth.currentUser?.uid === uid) {
               setIsSyncing(false);
@@ -939,11 +946,13 @@ export default function App() {
 
     if (scope === 'from_month' || scope === 'all') {
       if (dutyTypeId && handleUpdateDutyTypeRule) {
+        const targetShiftObj = allEvaluatedShifts.find((s) => s.id === shiftId);
         await handleUpdateDutyTypeRule(
           dutyTypeId,
           Number(val) || 0,
           scope,
-          month
+          month,
+          targetShiftObj?.isWeekend
         );
       }
       // For the specific shift, clear its individual valueOverride so it obeys the new base rule
@@ -1236,6 +1245,10 @@ export default function App() {
 
   const handleExportCSV = () => {
     if (!config) return;
+    const csvEscape = (val: unknown): string => {
+      const str = String(val ?? '').replace(/"/g, '""');
+      return `"${str}"`;
+    };
     const monthShifts = allEvaluatedShifts.filter((s) => (s.budgetMonthKey || s.paymentMonthKey) === selectedMonth);
     let csv = '\uFEFF'; // UTF-8 BOM for Excel
     csv += 'Tipo,Data,Local/Descrição,Quantidade/Horas,Valor,Tipo de Renda\n';
@@ -1245,19 +1258,27 @@ export default function App() {
       const isBruto = s.incomeType ? s.incomeType === 'bruto' : (dt?.incomeType === 'bruto');
       const incomeLabel = isBruto ? 'Bruto' : 'Líquido';
       const typeName = s.dutyTypeName || dt?.name || 'Plantão Avulso';
-      csv += `Plantão,${s.startDate},${typeName} - ${s.title},${s.displayAmount},${s.value.toFixed(2)},${incomeLabel}\n`;
+      csv += [
+        csvEscape('Plantão'),
+        csvEscape(s.startDate),
+        csvEscape(`${typeName} - ${s.title}`),
+        csvEscape(s.displayAmount),
+        csvEscape(s.value.toFixed(2)),
+        csvEscape(incomeLabel),
+      ].join(',') + '\n';
     });
 
-    const activeExpenses = gastos.filter((g) => {
-      if (g.exceptMonths && g.exceptMonths.includes(selectedMonth)) return false;
-      if (g.type === 'unico') return g.startMonth === selectedMonth;
-      if (selectedMonth < g.startMonth) return false;
-      if (g.endMonth && selectedMonth > g.endMonth.slice(0, 7)) return false;
-      return true;
-    });
+    const activeExpenses = getMonthlyExpenses(gastos, selectedMonth);
 
     activeExpenses.forEach((g) => {
-      csv += `Gasto,${selectedMonth}-01,${g.desc},,${(-g.amount).toFixed(2)},\n`;
+      csv += [
+        csvEscape('Gasto'),
+        csvEscape(g.paymentDate || `${selectedMonth}-01`),
+        csvEscape(g.desc),
+        csvEscape(''),
+        csvEscape((-g.amount).toFixed(2)),
+        csvEscape(g.category || ''),
+      ].join(',') + '\n';
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1474,7 +1495,7 @@ export default function App() {
                       As regras de segurança do navegador (bloqueio de cookies de terceiros em iframes) impedem o login do Google dentro deste painel de pré-visualização.
                     </p>
                     <p className="font-semibold text-amber-900">
-                      Para fazer login com o Google, abra em uma nova aba ou utilize o modo <strong>Login Nativo</strong> na tela anterior.
+                      Para fazer login com o Google, abra em uma nova aba ou utilize a opção <strong>E-mail e senha</strong> na tela anterior.
                     </p>
                   </div>
                 )}
@@ -1509,7 +1530,7 @@ export default function App() {
                     <span>Voltar</span>
                   </button>
                   <span className="font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
-                    Modo Manual · Login Nativo
+                    E-mail e senha
                   </span>
                 </div>
 
@@ -1681,6 +1702,7 @@ export default function App() {
                 const isIframe = syncError.startsWith('iframe_detected:');
                 const isConsent = syncError.startsWith('consent_missing:');
                 const isExpired = syncError.startsWith('token_expired:');
+                const isPopupBlocked = syncError.startsWith('popup_blocked:');
                 const isApiDisabled = syncError.startsWith('google_api_disabled:');
                 
                 // Extrair a mensagem limpa
@@ -1699,7 +1721,7 @@ export default function App() {
                     </div>
                     
                     <div className="flex flex-wrap gap-2 pt-1 pl-6">
-                      {(isConsent || isExpired) && (
+                      {(isConsent || isExpired || isPopupBlocked) && (
                         <button
                           onClick={async () => {
                             setSyncError(null);

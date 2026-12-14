@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Sparkles, Building2, DollarSign, Clock, Package, Hash } from 'lucide-react';
 import { DutyType, ExtraShiftMode, ManualShift } from '@/src/types';
-import { computeShiftCore } from '../lib/calculations';
+import { computeShiftCore, timeToMin } from '../lib/calculations';
 
 function getLocalYYYYMMDD(d: Date = new Date()): string {
   const y = d.getFullYear();
@@ -45,6 +45,7 @@ export default function ManualShiftModal({
   const [budgetMonthKey, setBudgetMonthKey] = useState('');
   const [isReceived, setIsReceived] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [hasEditedValueManually, setHasEditedValueManually] = useState(false);
 
   // Initialize form when modal opens or dutyType/defaultDate prop changes
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function ManualShiftModal({
       setUnitLabel('');
       setUnitValue('');
       setCustomValue('');
+      setHasEditedValueManually(false);
       setIsReceived(false);
       setFormError(null);
 
@@ -120,6 +122,7 @@ export default function ManualShiftModal({
         setDesc(selected.name);
         setIncomeType(selected.incomeType || 'liquido');
         setCustomValue('');
+        setHasEditedValueManually(false);
       }
     }
   };
@@ -130,7 +133,8 @@ export default function ManualShiftModal({
 
     if (!isIndependentExtra && activeDutyType && date) {
       try {
-        const core = computeShiftCore(activeDutyType, date, date, 0, hours || 12, quantity || 1);
+        const startMin = timeToMin(startTime || '07:00');
+        const core = computeShiftCore(activeDutyType, date, date, startMin, hours || 12, quantity || 1);
         if (core) {
           setPaymentMonthKey(core.paymentMonthKey);
           setBudgetMonthKey(core.budgetMonthKey);
@@ -138,7 +142,7 @@ export default function ManualShiftModal({
           const m = String(core.paymentDate.getMonth() + 1).padStart(2, '0');
           const d = String(core.paymentDate.getDate()).padStart(2, '0');
           setPaymentDate(`${y}-${m}-${d}`);
-          if (!customValue) {
+          if (!hasEditedValueManually) {
             setCustomValue(core.value.toString());
           }
         }
@@ -156,7 +160,7 @@ export default function ManualShiftModal({
         setBudgetMonthKey(date.slice(0, 7));
       }
     }
-  }, [date, activeDutyType, hours, quantity, isIndependentExtra, isOpen]);
+  }, [date, startTime, activeDutyType, hours, quantity, isIndependentExtra, isOpen, hasEditedValueManually]);
 
   if (!isOpen) return null;
 
@@ -184,6 +188,7 @@ export default function ManualShiftModal({
       const factor = extraMode === 'productivity' ? Number(quantity) || 0 : Number(hours) || 0;
       const total = Math.round(parsedUnit * factor * 100) / 100;
       setCustomValue(total.toString());
+      setHasEditedValueManually(true);
     }
   };
 
@@ -193,6 +198,7 @@ export default function ManualShiftModal({
     if (unitValue !== '' && !isNaN(parsedUnit) && parsedUnit >= 0) {
       const total = Math.round(parsedUnit * (newQty || 0) * 100) / 100;
       setCustomValue(total.toString());
+      setHasEditedValueManually(true);
     }
   };
 
@@ -203,6 +209,7 @@ export default function ManualShiftModal({
       if (unitValue !== '' && !isNaN(parsedUnit) && parsedUnit >= 0) {
         const total = Math.round(parsedUnit * (newHours || 0) * 100) / 100;
         setCustomValue(total.toString());
+        setHasEditedValueManually(true);
       }
     }
   };
@@ -266,7 +273,16 @@ export default function ManualShiftModal({
         budgetMonthKey: bMonth,
       });
     } else if (activeDutyType) {
-      const parsedValOverride = customValue ? parseDecimal(customValue) : null;
+      const parsedValOverride =
+        hasEditedValueManually && customValue !== '' ? parseDecimal(customValue) : null;
+      if (
+        hasEditedValueManually &&
+        customValue !== '' &&
+        (parsedValOverride === null || isNaN(parsedValOverride) || parsedValOverride < 0)
+      ) {
+        setFormError('Informe um valor válido em reais (R$) para o plantão.');
+        return;
+      }
 
       if (isTieredGroup) {
         if (quantity <= 0) {
@@ -397,6 +413,7 @@ export default function ManualShiftModal({
                     if (checked) {
                       setCustomDutyTypeName(activeDutyType.name);
                       setCustomValue('');
+                      setHasEditedValueManually(false);
                     }
                   }}
                   className="w-3.5 h-3.5 text-amber-600 border-gray-300 rounded focus:ring-amber-500 cursor-pointer"
@@ -650,7 +667,10 @@ export default function ManualShiftModal({
                 type="number"
                 step="0.01"
                 value={customValue}
-                onChange={(e) => setCustomValue(e.target.value)}
+                onChange={(e) => {
+                  setCustomValue(e.target.value);
+                  setHasEditedValueManually(true);
+                }}
                 placeholder={isIndependentExtra ? 'Ex: 1500.00' : 'Valor calculado automaticamente'}
                 className="px-3 py-2 border border-gray-200 rounded-xl text-xs text-gray-900 focus:outline-[#3d7a68] font-mono font-bold"
               />

@@ -51,9 +51,9 @@ export default function Investments({
   const [newCaixinhaCurrent, setNewCaixinhaCurrent] = useState('');
   const [newCaixinhaIsInvest, setNewCaixinhaIsInvest] = useState(true);
 
-  const [editInitial, setEditInitial] = useState(investments.initialInvested.toString());
-  const [editYield, setEditYield] = useState(investments.yieldRate.toString());
-  const [editYearlyGoal, setEditYearlyGoal] = useState(investments.yearlyGoal.toString());
+  const [editInitial, setEditInitial] = useState((investments.initialInvested ?? 0).toString());
+  const [editYield, setEditYield] = useState((investments.yieldRate ?? 0).toString());
+  const [editYearlyGoal, setEditYearlyGoal] = useState((investments.yearlyGoal ?? 0).toString());
 
   // State for Financial Independence Calculator
   const [calcTargetPassiveIncome, setCalcTargetPassiveIncome] = useState('15000');
@@ -68,9 +68,9 @@ export default function Investments({
 
   // Keep local inputs in sync when configuration is loaded asynchronously or changed
   useEffect(() => {
-    setEditInitial(investments.initialInvested.toString());
-    setEditYield(investments.yieldRate.toString());
-    setEditYearlyGoal(investments.yearlyGoal.toString());
+    setEditInitial((investments.initialInvested ?? 0).toString());
+    setEditYield((investments.yieldRate ?? 0).toString());
+    setEditYearlyGoal((investments.yearlyGoal ?? 0).toString());
   }, [investments.initialInvested, investments.yieldRate, investments.yearlyGoal]);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export default function Investments({
   }, [selectedMonth, investments.contributions]);
 
   useEffect(() => {
-    setCustomProjectedAporte(suggestedInvest.toString());
+    setCustomProjectedAporte((Math.round((suggestedInvest || 0) * 100) / 100).toString());
   }, [suggestedInvest]);
 
   // Format currency
@@ -195,12 +195,12 @@ export default function Investments({
 
   // Calculations
   // Total of contributions
-  const totalContributions = Object.values(investments.contributions || {}).reduce((acc, v) => acc + v, 0);
+  const totalContributions = Object.values(investments.contributions || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
   
   // Total in caixinhas that are marked as investments
   const totalCaixinhasInvestments = (investments.caixinhas || [])
     .filter(c => c.isInvestment)
-    .reduce((acc, c) => acc + c.currentAmount, 0);
+    .reduce((acc, c) => acc + (Number(c.currentAmount) || 0), 0);
 
   const totalInvestedTotal = (investments.initialInvested || 0) + totalContributions + totalCaixinhasInvestments;
 
@@ -252,6 +252,7 @@ export default function Investments({
 
   // Calculate months to reach nest egg using current wealth and monthly shift contributions
   const calculateMonthsToGoal = (fv: number, pv: number, pmt: number, r: number) => {
+    if (fv <= 0 && targetPassive > 0) return Infinity;
     if (pv >= fv) return 0;
     if (pmt <= 0 && r <= 0) return Infinity;
     if (r <= 0) {
@@ -747,7 +748,9 @@ export default function Investments({
             <div>
               <span className="text-[9px] font-bold text-indigo-600 uppercase tracking-wider block">Tempo até o objetivo</span>
               {yearsToGoal === Infinity ? (
-                <h3 className="text-xl font-black text-gray-800 tracking-tight mt-1 leading-none">Aporte zerado</h3>
+                <h3 className="text-xl font-black text-gray-800 tracking-tight mt-1 leading-none">
+                  {realAnnualRate <= 0 && targetPassive > 0 ? 'Informe taxa > 0%' : 'Aporte zerado'}
+                </h3>
               ) : yearsToGoal === 0 ? (
                 <h3 className="text-xl font-black text-emerald-600 tracking-tight mt-1 leading-none">Atingido! 🎉</h3>
               ) : (

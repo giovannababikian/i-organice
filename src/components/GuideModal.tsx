@@ -84,13 +84,13 @@ export default function GuideModal({
                   <>
                     <p>Clique em <strong>Sincronizar</strong> no topo para importar os eventos da sua agenda.</p>
                     <p>Todo evento com uma palavra-chave cadastrada vira plantão automaticamente.</p>
-                    <p>Para coberturas ou ganhos avulsos, clique em <strong>+ Plantão Extra</strong> no Painel.</p>
+                    <p>Para coberturas ou ganhos avulsos, toque no botão <strong>+</strong> na aba <strong>Home</strong>.</p>
                   </>
                 ) : (
                   <>
-                    <p>Clique em <strong>+ Novo Plantão</strong> no topo ou no Painel para registrar seus plantões.</p>
+                    <p>Toque no botão flutuante <strong>+</strong> na aba <strong>Home</strong> para registrar seus plantões.</p>
                     <p>O valor é calculado automaticamente conforme as regras do local selecionado.</p>
-                    <p>Para ganhos avulsos fora das regras, use <strong>+ Plantão Extra</strong> no Painel.</p>
+                    <p>Para ganhos avulsos fora das regras, escolha <strong>Plantão Extra</strong> ao adicionar.</p>
                   </>
                 )}
               </div>
@@ -101,9 +101,9 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>O <strong>Painel &amp; Indicadores</strong> mostra o total que entra em cada mês de pagamento.</p>
-                <p>Clique em qualquer plantão para marcar como <strong>Pago</strong>, ajustar o valor daquele mês ou ignorar.</p>
-                <p>Cadastre gastos únicos ou recorrentes para acompanhar seu saldo livre mensal.</p>
+                <p>Na aba <strong>Histórico</strong>, veja a listagem completa com valores, regras e estatísticas.</p>
+                <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
+                <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
               </div>
             </div>
 
@@ -112,8 +112,8 @@ export default function GuideModal({
                 04. Acompanhe Agenda e Investimentos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Agenda de Plantões</strong>, veja sua escala por mês ou semana e edite plantões.</p>
-                <p>Na aba <strong>Investimentos &amp; Aportes</strong>, registre seus aportes mensais e acompanhe suas metas.</p>
+                <p>Na aba <strong>Home</strong>, veja sua agenda por mês, semana, dia ou lista e toque em qualquer plantão.</p>
+                <p>Na aba <strong>Investir</strong>, registre seus aportes mensais e acompanhe suas metas.</p>
                 <p>Use o botão de <strong>olho</strong> no topo para ocultar seus valores financeiros quando estiver em público.</p>
               </div>
             </div>

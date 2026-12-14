@@ -49,11 +49,17 @@ provider.setCustomParameters({ prompt: 'select_account' });
 
 let cachedAccessToken: string | null = null;
 let saveConfigTimeout: ReturnType<typeof setTimeout> | null = null;
+let pendingConfigResolvers: Array<() => void> = [];
 
 export const clearPendingSaves = () => {
   if (saveConfigTimeout) {
     clearTimeout(saveConfigTimeout);
     saveConfigTimeout = null;
+  }
+  if (pendingConfigResolvers.length > 0) {
+    const resolvers = pendingConfigResolvers;
+    pendingConfigResolvers = [];
+    resolvers.forEach((resolve) => resolve());
   }
 };
 
@@ -171,6 +177,8 @@ export const isGoogleCalendarAccount = (user: User | null): boolean => {
 export const getFirebaseAuthErrorMessage = (error: any): string => {
   const code = error?.code || '';
   const msg = error?.message || String(error || '');
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+
   switch (code) {
     case 'auth/invalid-email':
       return 'E-mail inválido. Verifique o endereço digitado.';
@@ -187,9 +195,17 @@ export const getFirebaseAuthErrorMessage = (error: any): string => {
     case 'auth/too-many-requests':
       return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
     case 'auth/operation-not-allowed':
-      return 'O login por e-mail e senha ainda precisa ser ativado no Firebase Console (Authentication → Sign-in method → E-mail/senha).';
+      return 'Este método de login ainda precisa ser ativado no Firebase Console (Authentication → Sign-in method).';
     case 'auth/unauthorized-domain':
-      return 'Este domínio ainda não foi autorizado no Firebase Console (Authentication → Settings → Authorized domains).';
+      return currentHost
+        ? `O domínio "${currentHost}" ainda não foi autorizado no Firebase Console. Vá em Authentication → Settings → Authorized domains, adicione "${currentHost}" e tente novamente.`
+        : 'Este domínio ainda não foi autorizado no Firebase Console (Authentication → Settings → Authorized domains).';
+    case 'auth/popup-blocked':
+      return 'O navegador bloqueou a janela de login do Google. Libere pop-ups para este site ou use a opção "E-mail e senha".';
+    case 'auth/web-storage-unsupported':
+      return 'O armazenamento do navegador está bloqueado (ex.: aba anônima ou cookies restritos). Desative o bloqueio de cookies ou use outro navegador.';
+    case 'auth/account-exists-with-different-credential':
+      return 'Este e-mail já está cadastrado com outro método de login (Google ou E-mail e senha). Entre usando o método original.';
     case 'auth/network-request-failed':
       return 'Falha de conexão com a internet. Verifique sua rede e tente novamente.';
     case 'auth/popup-closed-by-user':
@@ -199,6 +215,14 @@ export const getFirebaseAuthErrorMessage = (error: any): string => {
     case 'auth/missing-initial-state':
       return 'Erro de segurança do navegador (iframe detectado). Abra em uma nova aba para entrar com o Google.';
     default:
+      if (msg.includes('unauthorized-domain')) {
+        return currentHost
+          ? `O domínio "${currentHost}" ainda não foi autorizado no Firebase Console (Authentication → Settings → Authorized domains).`
+          : 'Este domínio ainda não foi autorizado no Firebase Console (Authentication → Settings → Authorized domains).';
+      }
+      if (msg.includes('popup-blocked')) {
+        return 'O navegador bloqueou a janela de login do Google. Libere pop-ups para este site ou use a opção "E-mail e senha".';
+      }
       if (msg.includes('popup-closed-by-user') || msg.includes('closed-by-user')) {
         return 'O login foi cancelado ou a janela foi fechada pelo usuário.';
       }
@@ -354,24 +378,32 @@ export const saveUserConfig = async (userId: string, config: AppConfig): Promise
 
   if (saveConfigTimeout) {
     clearTimeout(saveConfigTimeout);
+    saveConfigTimeout = null;
   }
 
   return new Promise((resolve, reject) => {
+    pendingConfigResolvers.push(resolve);
     saveConfigTimeout = setTimeout(async () => {
       saveConfigTimeout = null;
+      const resolvers = pendingConfigResolvers;
+      pendingConfigResolvers = [];
+
       if (auth.currentUser?.uid !== userId) {
-        resolve();
+        resolvers.forEach((r) => r());
         return;
       }
       const userRef = doc(db, 'users', userId);
       try {
         await setDoc(userRef, sanitizeForFirestore({ userId, config }), { merge: true });
-        resolve();
+        resolvers.forEach((r) => r());
       } catch (err) {
         try {
           handleFirestoreError(err, OperationType.WRITE, `users/${userId}`);
-          resolve();
+          resolvers.forEach((r) => r());
         } catch (permErr) {
+          resolvers.forEach((r) => {
+            if (r !== resolve) r();
+          });
           reject(permErr);
         }
       }
@@ -527,7 +559,7 @@ export const fetchUserOverrides = async (userId: string): Promise<Record<string,
 };
 
 export const getOverrideDocId = (userId: string, eventId: string) =>
-  `${userId}_${eventId.replace(/[^a-zA-Z0-9_\-@.+]/g, '_')}`;
+  `${userId}_${eventId.replace(/[^a-zA-Z0-9_\-@.+]/g, '_').slice(0, 200)}`;
 
 export const setUserOverride = async (
   userId: string,
@@ -677,10 +709,11 @@ export const fetchUserCalendarEvents = async (userId: string): Promise<CalendarE
 };
 
 export const saveUserCalendarEventsBatch = async (userId: string, events: CalendarEvent[]): Promise<void> => {
-  localStorage.setItem(`events_${userId}`, JSON.stringify(events));
+  const safeEvents = (events || []).slice(0, 5000);
+  localStorage.setItem(`events_${userId}`, JSON.stringify(safeEvents));
   const userRef = doc(db, 'users', userId);
   try {
-    await setDoc(userRef, sanitizeForFirestore({ userId, calendarEvents: events }), { merge: true });
+    await setDoc(userRef, sanitizeForFirestore({ userId, calendarEvents: safeEvents }), { merge: true });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `users/${userId}/calendarEvents`);
   }

@@ -109,6 +109,13 @@ export default function CalendarView({
     return fmtBRL(v);
   };
 
+  const openShiftDetail = (s: Shift) => {
+    setSelectedShift(s);
+    setSelectedEvent(null);
+    setIsEditingValue(false);
+    setCalEditError(null);
+  };
+
   const handlePrev = () => {
     setCurrentDate((prev) => {
       const d = new Date(prev);
@@ -492,8 +499,7 @@ export default function CalendarView({
                           key={s.id}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedShift(s);
-                            setSelectedEvent(null);
+                            openShiftDetail(s);
                           }}
                           className={`p-1 sm:p-1.5 rounded-lg border text-[10px] sm:text-[11px] leading-tight cursor-pointer transition hover:shadow-xs active:scale-[0.98] ${
                             s.received
@@ -599,10 +605,7 @@ export default function CalendarView({
                         return (
                           <div
                             key={s.id}
-                            onClick={() => {
-                              setSelectedShift(s);
-                              setSelectedEvent(null);
-                            }}
+                            onClick={() => openShiftDetail(s)}
                             className={`p-2 rounded-xl border text-xs space-y-1 cursor-pointer transition hover:shadow-xs ${
                               s.received
                                 ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
@@ -672,7 +675,7 @@ export default function CalendarView({
                   return (
                     <div
                       key={s.id}
-                      onClick={() => setSelectedShift(s)}
+                      onClick={() => openShiftDetail(s)}
                       className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition hover:shadow-xs ${
                         s.received ? 'bg-emerald-50/70 border-emerald-200' : `${dtColor.bg}`
                       }`}
@@ -711,6 +714,21 @@ export default function CalendarView({
                     </div>
                   );
                 })}
+
+                {!onlyShifts &&
+                  dayEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      onClick={() => {
+                        setSelectedEvent(ev);
+                        setSelectedShift(null);
+                      }}
+                      className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 transition flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">{ev.summary || '(Sem título)'}</span>
+                      <span className="text-[10px] font-bold text-[#3d7a68] shrink-0">Vincular local</span>
+                    </div>
+                  ))}
               </div>
             );
           })()}
@@ -732,7 +750,7 @@ export default function CalendarView({
                 return (
                   <div
                     key={s.id}
-                    onClick={() => setSelectedShift(s)}
+                    onClick={() => openShiftDetail(s)}
                     className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 px-1.5 rounded-xl transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -936,7 +954,7 @@ export default function CalendarView({
                       />
                     </div>
 
-                    {selectedShift.dutyTypeId === 'avulso' || Boolean(selectedShift.isExtra) || selectedShift.source === 'manual' || !dutyTypes.some((d) => d.id === selectedShift.dutyTypeId) ? (
+                    {selectedShift.dutyTypeId === 'avulso' || Boolean(selectedShift.isExtra) || !dutyTypes.some((d) => d.id === selectedShift.dutyTypeId) ? (
                       <div className="p-2.5 bg-white rounded-lg border border-slate-200 text-xs text-slate-700">
                         <span className="font-bold block text-slate-900">Plantão Individual / Extra</span>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1028,7 +1046,6 @@ export default function CalendarView({
                           }
                           setCalEditError(null);
                           const isManualOrAvulso =
-                            selectedShift.source === 'manual' ||
                             Boolean(selectedShift.isExtra) ||
                             selectedShift.dutyTypeId === 'avulso' ||
                             !dutyTypes.some((d) => d.id === selectedShift.dutyTypeId);
@@ -1149,7 +1166,9 @@ export default function CalendarView({
                     <strong className="text-slate-800">
                       {selectedEvent.start.dateTime
                         ? new Date(selectedEvent.start.dateTime).toLocaleDateString('pt-BR')
-                        : selectedEvent.start.date || '-'}
+                        : selectedEvent.start.date
+                        ? selectedEvent.start.date.split('-').reverse().join('/')
+                        : '-'}
                     </strong>
                   </span>
                 </p>
