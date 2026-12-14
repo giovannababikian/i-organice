@@ -64,6 +64,14 @@ export interface InvestmentConfig {
   caixinhas: Caixinha[];
 }
 
+export interface GoogleCalendarInfo {
+  id: string;
+  summary: string;
+  primary?: boolean;
+  backgroundColor?: string;
+  accessRole?: string;
+}
+
 export interface AppConfig {
   monthsBack: number;
   monthsFwd: number;
@@ -74,6 +82,8 @@ export interface AppConfig {
   expenseCategories?: string[];
   weekStartDay?: 'sunday' | 'monday';
   hasSeenGuide?: boolean;
+  availableCalendars?: GoogleCalendarInfo[];
+  selectedCalendarIds?: string[];
 }
 
 export interface Gasto {

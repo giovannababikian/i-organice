@@ -11,7 +11,7 @@
         },
         "config": {
           "type": "object",
-          "description": "Parâmetros de sincronização, tipos de plantão, impostos e investimentos."
+          "description": "Parâmetros de sincronização, agendas selecionadas do Google, tipos de plantão, impostos e investimentos."
         },
         "calendarEvents": {
           "type": "array",

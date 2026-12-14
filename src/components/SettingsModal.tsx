@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ChangeEvent } from 'react';
-import { X, Trash2, Plus, Copy, Calendar, BookOpen, SlidersHorizontal, ArrowLeft, DatabaseBackup, Download, Upload, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { AppConfig, DutyType, Rule, Tier } from '@/src/types';
+import { X, Trash2, Plus, Copy, Calendar, BookOpen, SlidersHorizontal, ArrowLeft, DatabaseBackup, Download, Upload, RefreshCw, CheckCircle2, AlertTriangle, Check } from 'lucide-react';
+import { AppConfig, DutyType, Rule, Tier, GoogleCalendarInfo } from '@/src/types';
 import { BackupPayload } from '@/src/lib/firebase';
 
 function hasDutyTypeValueChanged(oldDt: DutyType, newDt: DutyType): boolean {
@@ -48,6 +48,9 @@ interface SettingsModalProps {
   onSave: (newConfig: AppConfig) => void;
   currentUserEmail: string;
   isCalendarMode?: boolean;
+  availableCalendars?: GoogleCalendarInfo[];
+  onSyncCalendar?: () => void;
+  isSyncing?: boolean;
   onExportBackup: () => void;
   onImportBackup: (payload: BackupPayload) => Promise<{
     gastosCount: number;
@@ -71,6 +74,9 @@ export default function SettingsModal({
   onSave,
   currentUserEmail,
   isCalendarMode = true,
+  availableCalendars = [],
+  onSyncCalendar,
+  isSyncing = false,
   onExportBackup,
   onImportBackup,
   onImportFromLegacyProject,
@@ -794,6 +800,99 @@ export default function SettingsModal({
                   </select>
                   <span className="text-[10px] text-gray-400">Primeiro dia exibido nas visões de mês e semana do calendário.</span>
                 </div>
+
+                {isCalendarMode && (() => {
+                  const calList = availableCalendars.length > 0
+                    ? availableCalendars
+                    : (localConfig.availableCalendars || []);
+                  const allIds = calList.map((c) => c.id);
+                  const currentSelected =
+                    localConfig.selectedCalendarIds !== undefined
+                      ? localConfig.selectedCalendarIds
+                      : allIds;
+                  const isCalChecked = (cal: GoogleCalendarInfo) =>
+                    currentSelected.includes(cal.id) ||
+                    (Boolean(cal.primary) && currentSelected.includes('primary'));
+
+                  return (
+                    <div className="flex flex-col gap-2 pt-2 border-t border-gray-200/70">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-bold text-gray-500 uppercase">
+                          Agendas do Google exibidas
+                        </label>
+                        {onSyncCalendar && (
+                          <button
+                            type="button"
+                            onClick={onSyncCalendar}
+                            disabled={isSyncing}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3d7a68] hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+                            <span>{isSyncing ? 'Atualizando...' : 'Atualizar'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {calList.length === 0 ? (
+                        <p className="text-[11px] text-gray-500 bg-white border border-gray-200 rounded-lg p-2.5">
+                          Clique em <strong>Atualizar</strong> ou em <strong>Sincronizar</strong> no topo para listar suas agendas do Google.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                          {calList.map((cal) => {
+                            const checked = isCalChecked(cal);
+                            return (
+                              <div
+                                key={cal.id}
+                                className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-xs transition ${
+                                  checked
+                                    ? 'bg-emerald-50/50 border-[#3d7a68]/40 text-gray-900'
+                                    : 'bg-white border-gray-200 text-gray-600'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = checked
+                                      ? currentSelected.filter((id) => id !== cal.id && !(cal.primary && id === 'primary'))
+                                      : Array.from(new Set([...currentSelected, cal.id]));
+                                    handleFieldChange('selectedCalendarIds', next);
+                                  }}
+                                  className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                                >
+                                  <span
+                                    className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                                      checked
+                                        ? 'bg-[#3d7a68] border-[#3d7a68] text-white'
+                                        : 'bg-white border-gray-300 text-transparent'
+                                    }`}
+                                  >
+                                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                  </span>
+                                  <span
+                                    className="w-2 h-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: cal.backgroundColor || '#3d7a68' }}
+                                  />
+                                  <span className="truncate font-semibold">{cal.summary}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleFieldChange('selectedCalendarIds', [cal.id])}
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-[#3d7a68] cursor-pointer shrink-0"
+                                >
+                                  Só esta
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <span className="text-[10px] text-gray-400">
+                        Selecione apenas as agendas com plantões para evitar reuniões e eventos pessoais.
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

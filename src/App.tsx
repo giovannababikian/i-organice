@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
 import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, ClipboardList, Receipt } from 'lucide-react';
 import {
@@ -32,7 +32,7 @@ import {
   sanitizeImportedOverride,
   type BackupPayload,
 } from './lib/firebase';
-import { fetchCalendarEvents } from './lib/calendar';
+import { fetchCalendarEvents, resolveAvailableCalendars } from './lib/calendar';
 import { getAllShifts, getMonthsList, todayKey, compareKeys, addMonthsToKey } from './lib/calculations';
 import GSIButton from './components/GSIButton';
 import Header from './components/Header';
@@ -43,7 +43,7 @@ import ManualShiftModal from './components/ManualShiftModal';
 import Investments from './components/Investments';
 import CalendarView from './components/CalendarView';
 import GuideModal from './components/GuideModal';
-import { AppConfig, Gasto, ManualShift, Override, CalendarEvent, DutyType, DutyTypeHistoryItem } from './types';
+import { AppConfig, Gasto, ManualShift, Override, CalendarEvent, DutyType, DutyTypeHistoryItem, GoogleCalendarInfo } from './types';
 import { getMonthlySummary, getMonthlyExpenses } from './lib/calculationsHelper';
 
 export default function App() {
@@ -247,14 +247,35 @@ export default function App() {
         if (activeToken) {
           setIsSyncing(true);
           try {
-            const events = await fetchCalendarEvents(
+            const { events, calendars } = await fetchCalendarEvents(
               activeToken,
               userConfig.monthsBack,
-              userConfig.monthsFwd
+              userConfig.monthsFwd,
+              userConfig.selectedCalendarIds
             );
             if (auth.currentUser?.uid !== uid) return;
             setRawEvents(events);
             await saveUserCalendarEventsBatch(uid, events);
+            if (calendars.length > 0) {
+              const primaryCal = calendars.find((c) => c.primary);
+              const normalizedSelected = Array.isArray(userConfig.selectedCalendarIds)
+                ? Array.from(
+                    new Set(
+                      userConfig.selectedCalendarIds.map((id) =>
+                        id === 'primary' && primaryCal ? primaryCal.id : id
+                      )
+                    )
+                  )
+                : userConfig.selectedCalendarIds;
+              const nextConfig: AppConfig = {
+                ...userConfig,
+                availableCalendars: calendars,
+                ...(normalizedSelected !== undefined ? { selectedCalendarIds: normalizedSelected } : {}),
+              };
+              setConfig(nextConfig);
+              localStorage.setItem(`config_${uid}`, JSON.stringify(nextConfig));
+              saveUserConfig(uid, nextConfig).catch(console.error);
+            }
             setLastSyncAt(new Date().toISOString());
           } catch (calErr: any) {
             console.log('Background calendar sync notification (using stored events):', calErr);
@@ -399,20 +420,27 @@ export default function App() {
     }
   };
 
-  const handleSyncCalendar = async () => {
-    if (!user || !config || !isCalendarMode) return;
+  const syncCalendarWithIds = async (
+    selectedIdsOverride?: string[],
+    allowPopupSignIn = true,
+    configOverride?: AppConfig
+  ) => {
+    const baseConfig = configOverride || config;
+    if (!user || !baseConfig || !isCalendarMode) return;
+    const targetSelectedIds = selectedIdsOverride !== undefined ? selectedIdsOverride : baseConfig.selectedCalendarIds;
     setIsSyncing(true);
     setSyncError(null);
     try {
       let activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
-      let events: CalendarEvent[] | null = null;
+      let syncResult: { events: CalendarEvent[]; calendars: GoogleCalendarInfo[] } | null = null;
 
       if (activeToken) {
         try {
-          events = await fetchCalendarEvents(
+          syncResult = await fetchCalendarEvents(
             activeToken,
-            config.monthsBack,
-            config.monthsFwd
+            baseConfig.monthsBack,
+            baseConfig.monthsFwd,
+            targetSelectedIds
           );
         } catch (err: any) {
           activeToken = null;
@@ -420,31 +448,56 @@ export default function App() {
         }
       }
 
-      if (!activeToken) {
+      if (!activeToken && allowPopupSignIn) {
         // Obter novo token do Google via Popup se o anterior tiver expirado
         const res = await googleSignIn();
         if (res) {
           setToken(res.accessToken);
           activeToken = res.accessToken;
-          events = await fetchCalendarEvents(
+          syncResult = await fetchCalendarEvents(
             activeToken,
-            config.monthsBack,
-            config.monthsFwd
+            baseConfig.monthsBack,
+            baseConfig.monthsFwd,
+            targetSelectedIds
           );
         }
       }
 
-      if (events) {
-        setRawEvents(events);
-        await saveUserCalendarEventsBatch(user.uid, events);
+      if (syncResult) {
+        setRawEvents(syncResult.events);
+        await saveUserCalendarEventsBatch(user.uid, syncResult.events);
+        if (syncResult.calendars.length > 0) {
+          const primaryCal = syncResult.calendars.find((c) => c.primary);
+          const normalizedSelected = Array.isArray(targetSelectedIds)
+            ? Array.from(
+                new Set(
+                  targetSelectedIds.map((id) =>
+                    id === 'primary' && primaryCal ? primaryCal.id : id
+                  )
+                )
+              )
+            : targetSelectedIds;
+          const updatedConfig: AppConfig = {
+            ...baseConfig,
+            availableCalendars: syncResult.calendars,
+            ...(normalizedSelected !== undefined ? { selectedCalendarIds: normalizedSelected } : {}),
+          };
+          await handleSaveConfig(updatedConfig);
+        }
         setLastSyncAt(new Date().toISOString());
       }
     } catch (err: any) {
       console.error('Manual Calendar sync failed:', err);
-      handleSyncError(err);
+      if (allowPopupSignIn) {
+        handleSyncError(err);
+      }
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  const handleSyncCalendar = async () => {
+    await syncCalendarWithIds(undefined, true);
   };
 
   const handleSaveGastosAjustes = async () => {
@@ -1402,9 +1455,84 @@ export default function App() {
     return handleImportBackup(legacyBackup);
   };
 
+  const availableCalendars = useMemo(
+    () => (isCalendarMode ? resolveAvailableCalendars(config?.availableCalendars, rawEvents) : []),
+    [isCalendarMode, config?.availableCalendars, rawEvents]
+  );
+
+  const visibleRawEvents = useMemo(() => {
+    if (!isCalendarMode) return [];
+    if (!config || config.selectedCalendarIds === undefined) return rawEvents;
+    const selectedSet = new Set(config.selectedCalendarIds);
+    const primaryCalId = availableCalendars.find((c) => c.primary)?.id;
+    return rawEvents.filter((ev) => {
+      const evCalId = ev.calendarId || 'primary';
+      if (selectedSet.has(evCalId)) return true;
+      if (evCalId === 'primary' && primaryCalId && selectedSet.has(primaryCalId)) return true;
+      if (primaryCalId && evCalId === primaryCalId && selectedSet.has('primary')) return true;
+      return false;
+    });
+  }, [isCalendarMode, rawEvents, config?.selectedCalendarIds, availableCalendars]);
+
+  const handleUpdateSelectedCalendars = async (nextSelectedIds: string[]) => {
+    if (!user || !config) return;
+    const nextConfig: AppConfig = {
+      ...config,
+      availableCalendars: availableCalendars.length > 0 ? availableCalendars : config.availableCalendars,
+      selectedCalendarIds: nextSelectedIds,
+    };
+    await handleSaveConfig(nextConfig);
+
+    // If newly enabled calendars have no cached events yet and a token is available, sync silently
+    const primaryCalId = availableCalendars.find((c) => c.primary)?.id;
+    const missingAnyEvents = nextSelectedIds.some((id) => {
+      return !rawEvents.some((ev) => {
+        const evCalId = ev.calendarId || 'primary';
+        if (evCalId === id) return true;
+        if (id === primaryCalId && evCalId === 'primary') return true;
+        if (id === 'primary' && primaryCalId && evCalId === primaryCalId) return true;
+        return false;
+      });
+    });
+
+    const activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
+    if (missingAnyEvents && activeToken && nextSelectedIds.length > 0) {
+      await syncCalendarWithIds(nextSelectedIds, false, nextConfig);
+    }
+  };
+
+  const handleSaveSettingsConfig = async (newConfig: AppConfig) => {
+    const prevMonthsBack = config?.monthsBack;
+    const prevMonthsFwd = config?.monthsFwd;
+    await handleSaveConfig(newConfig);
+
+    if (!user || !isCalendarMode) return;
+    const activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
+    if (!activeToken) return;
+
+    const rangeChanged = prevMonthsBack !== newConfig.monthsBack || prevMonthsFwd !== newConfig.monthsFwd;
+    const primaryCalId = availableCalendars.find((c) => c.primary)?.id;
+    const targetIds = newConfig.selectedCalendarIds;
+    const missingAnyEvents =
+      Array.isArray(targetIds) &&
+      targetIds.some((id) => {
+        return !rawEvents.some((ev) => {
+          const evCalId = ev.calendarId || 'primary';
+          if (evCalId === id) return true;
+          if (id === primaryCalId && evCalId === 'primary') return true;
+          if (id === 'primary' && primaryCalId && evCalId === primaryCalId) return true;
+          return false;
+        });
+      });
+
+    if (rangeChanged || (missingAnyEvents && targetIds && targetIds.length > 0)) {
+      await syncCalendarWithIds(targetIds, false, newConfig);
+    }
+  };
+
   // Evaluate final list of recognized shifts
   const allEvaluatedShifts = config
-    ? getAllShifts(rawEvents, manualShifts, overrides, config.dutyTypes)
+    ? getAllShifts(visibleRawEvents, manualShifts, overrides, config.dutyTypes)
     : [];
 
   const monthsList = config ? getMonthsList(allEvaluatedShifts, gastos, selectedMonth) : [selectedMonth];
@@ -1766,7 +1894,7 @@ export default function App() {
               <Header
                 currentUserEmail={user.email || ''}
                 recognizedCount={allEvaluatedShifts.filter((s) => (s.budgetMonthKey || s.paymentMonthKey) === selectedMonth).length}
-                totalEvents={rawEvents.length}
+                totalEvents={visibleRawEvents.length}
                 lastSync={isSyncing ? null : lastSyncAt}
                 onOpenSettings={() => setIsSettingsOpen(true)}
                 onOpenGuide={() => setIsGuideOpen(true)}
@@ -1837,7 +1965,7 @@ export default function App() {
               {activeTab === 'home' && (
                 <CalendarView
                   shifts={allEvaluatedShifts}
-                  rawEvents={rawEvents}
+                  rawEvents={visibleRawEvents}
                   dutyTypes={config.dutyTypes}
                   overrides={overrides}
                   isPrivacyActive={isPrivacyActive}
@@ -1849,6 +1977,11 @@ export default function App() {
                   onUpdateDutyTypeRule={handleUpdateDutyTypeRule}
                   onAddManualShiftTrigger={handleOpenManualShiftModal}
                   isCalendarMode={isCalendarMode}
+                  availableCalendars={availableCalendars}
+                  selectedCalendarIds={config.selectedCalendarIds}
+                  onChangeSelectedCalendars={handleUpdateSelectedCalendars}
+                  onSyncCalendar={handleSyncCalendar}
+                  isSyncing={isSyncing}
                 />
               )}
 
@@ -1857,7 +1990,7 @@ export default function App() {
                   shifts={allEvaluatedShifts}
                   gastos={gastos}
                   dutyTypes={config.dutyTypes}
-                  rawEvents={rawEvents}
+                  rawEvents={visibleRawEvents}
                   months={monthsList}
                   selectedMonth={selectedMonth}
                   onMonthChange={setSelectedMonth}
@@ -2001,9 +2134,12 @@ export default function App() {
                 config={config}
                 isOpen={isSettingsOpen}
                 onClose={() => setIsSettingsOpen(false)}
-                onSave={handleSaveConfig}
+                onSave={handleSaveSettingsConfig}
                 currentUserEmail={user.email || ''}
                 isCalendarMode={isCalendarMode}
+                availableCalendars={availableCalendars}
+                onSyncCalendar={handleSyncCalendar}
+                isSyncing={isSyncing}
                 onExportBackup={handleExportBackup}
                 onImportBackup={handleImportBackup}
                 onImportFromLegacyProject={handleImportFromLegacyProject}

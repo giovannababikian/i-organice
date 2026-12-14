@@ -11,8 +11,11 @@ import {
   X,
   Building2,
   Pencil,
+  RefreshCw,
+  Check,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { Shift, CalendarEvent, DutyType, Override } from '@/src/types';
+import { Shift, CalendarEvent, DutyType, Override, GoogleCalendarInfo } from '@/src/types';
 import { fmtBRL } from '@/src/lib/calculationsHelper';
 
 interface CalendarViewProps {
@@ -41,6 +44,11 @@ interface CalendarViewProps {
   ) => void;
   onAddManualShiftTrigger: (dutyTypeId?: string, defaultDate?: string) => void;
   isCalendarMode?: boolean;
+  availableCalendars?: GoogleCalendarInfo[];
+  selectedCalendarIds?: string[];
+  onChangeSelectedCalendars?: (ids: string[]) => void;
+  onSyncCalendar?: () => void;
+  isSyncing?: boolean;
 }
 
 type ViewMode = 'month' | 'week' | 'day' | 'agenda';
@@ -70,6 +78,11 @@ export default function CalendarView({
   onUpdateDutyTypeRule,
   onAddManualShiftTrigger,
   isCalendarMode = true,
+  availableCalendars = [],
+  selectedCalendarIds,
+  onChangeSelectedCalendars,
+  onSyncCalendar,
+  isSyncing = false,
 }: CalendarViewProps) {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('month');
@@ -78,6 +91,7 @@ export default function CalendarView({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [isCalendarPickerOpen, setIsCalendarPickerOpen] = useState<boolean>(false);
   const [editingValue, setEditingValue] = useState<string>('');
   const [isEditingValue, setIsEditingValue] = useState<boolean>(false);
   const [calEditError, setCalEditError] = useState<string | null>(null);
@@ -454,6 +468,53 @@ export default function CalendarView({
               </option>
             ))}
           </select>
+
+          {isCalendarMode && onChangeSelectedCalendars && (() => {
+            const allIds = availableCalendars.map((c) => c.id);
+            const activeIds = selectedCalendarIds !== undefined ? selectedCalendarIds : allIds;
+            const selectedCount = availableCalendars.filter(
+              (c) => activeIds.includes(c.id) || (Boolean(c.primary) && activeIds.includes('primary'))
+            ).length;
+            const isFiltered =
+              selectedCalendarIds !== undefined &&
+              availableCalendars.length > 0 &&
+              selectedCount < availableCalendars.length;
+
+            const singleSelectedCal =
+              selectedCount === 1
+                ? availableCalendars.find(
+                    (c) => activeIds.includes(c.id) || (Boolean(c.primary) && activeIds.includes('primary'))
+                  )
+                : null;
+
+            const label =
+              availableCalendars.length === 0
+                ? 'Agendas'
+                : selectedCount === 0
+                ? 'Nenhuma agenda'
+                : singleSelectedCal
+                ? singleSelectedCal.summary
+                : isFiltered
+                ? `Agendas (${selectedCount}/${availableCalendars.length})`
+                : `Agendas (${availableCalendars.length})`;
+
+            return (
+              <button
+                type="button"
+                onClick={() => setIsCalendarPickerOpen(true)}
+                id="calendar-selector-trigger-btn"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 border rounded-xl text-xs font-semibold cursor-pointer transition max-w-[190px] ${
+                  isFiltered || selectedCount === 0
+                    ? 'bg-emerald-50/80 border-[#3d7a68]/45 text-[#3d7a68] hover:bg-emerald-50'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-[#3d7a68] hover:text-[#3d7a68]'
+                }`}
+                title="Selecionar quais agendas do Google exibir"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })()}
 
           <div className="hidden lg:flex items-center gap-2 text-[11px] font-semibold text-slate-500 ml-1 tabular-nums">
             <span>{monthStats.count} plantões no mês</span>
@@ -1483,6 +1544,200 @@ export default function CalendarView({
           </div>
         </div>
       )}
+
+      {/* GOOGLE CALENDAR PICKER BOTTOM SHEET */}
+      {isCalendarMode && isCalendarPickerOpen && onChangeSelectedCalendars && (() => {
+        const allIds = availableCalendars.map((c) => c.id);
+        const currentSelectedIds =
+          selectedCalendarIds !== undefined ? selectedCalendarIds : allIds;
+
+        const isCalChecked = (cal: GoogleCalendarInfo) =>
+          currentSelectedIds.includes(cal.id) ||
+          (Boolean(cal.primary) && currentSelectedIds.includes('primary'));
+
+        const toggleCalendar = (cal: GoogleCalendarInfo) => {
+          const currentlyOn = isCalChecked(cal);
+          let next: string[];
+          if (currentlyOn) {
+            next = currentSelectedIds.filter(
+              (id) => id !== cal.id && !(cal.primary && id === 'primary')
+            );
+          } else {
+            next = Array.from(new Set([...currentSelectedIds, cal.id]));
+          }
+          onChangeSelectedCalendars(next);
+        };
+
+        const selectOnlyCalendar = (calId: string) => {
+          onChangeSelectedCalendars([calId]);
+        };
+
+        const selectAllCalendars = () => {
+          onChangeSelectedCalendars(allIds);
+        };
+
+        const selectedCount = availableCalendars.filter(isCalChecked).length;
+
+        return (
+          <div
+            className="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsCalendarPickerOpen(false);
+            }}
+            id="calendar-picker-overlay"
+          >
+            <div className="bg-white border-t sm:border border-slate-200 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden">
+              <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-slate-50/70">
+                <span className="w-10 h-1 rounded-full bg-slate-300" />
+              </div>
+
+              <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
+                <div>
+                  <h3 className="font-display font-extrabold text-base text-slate-900">
+                    Selecionar agendas do Google
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    Exiba apenas as agendas com seus plantões para não misturar com reuniões ou compromissos.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCalendarPickerOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
+                {availableCalendars.length === 0 ? (
+                  <div className="text-center py-6 space-y-3">
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Nenhuma agenda carregada ainda. Sincronize sua conta Google para listar todas as suas agendas.
+                    </p>
+                    {onSyncCalendar && (
+                      <button
+                        type="button"
+                        onClick={onSyncCalendar}
+                        disabled={isSyncing}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3d7a68] hover:bg-[#326556] text-white text-xs font-bold transition cursor-pointer disabled:opacity-60"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                        <span>{isSyncing ? 'Carregando...' : 'Buscar agendas do Google'}</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between text-[11px] pb-1">
+                      <span className="font-semibold text-slate-500">
+                        {selectedCount} de {availableCalendars.length} selecionada(s)
+                      </span>
+                      {selectedCount < availableCalendars.length && (
+                        <button
+                          type="button"
+                          onClick={selectAllCalendars}
+                          className="font-bold text-[#3d7a68] hover:underline cursor-pointer"
+                        >
+                          Selecionar todas
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      {availableCalendars.map((cal) => {
+                        const checked = isCalChecked(cal);
+                        return (
+                          <div
+                            key={cal.id}
+                            className={`flex items-center justify-between gap-2.5 p-3 rounded-xl border transition ${
+                              checked
+                                ? 'bg-emerald-50/45 border-[#3d7a68]/45'
+                                : 'bg-white border-slate-200 hover:bg-slate-50/70'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggleCalendar(cal)}
+                              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                            >
+                              <span
+                                className={`w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                                  checked
+                                    ? 'bg-[#3d7a68] border-[#3d7a68] text-white'
+                                    : 'bg-white border-slate-300 text-transparent'
+                                }`}
+                              >
+                                <Check className="w-3 h-3" strokeWidth={3} />
+                              </span>
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: cal.backgroundColor || '#3d7a68' }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-slate-900 truncate">
+                                  {cal.summary}
+                                </p>
+                                {cal.primary && (
+                                  <span className="text-[10px] font-semibold text-slate-500">
+                                    Agenda principal da conta
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => selectOnlyCalendar(cal.id)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
+                                checked && selectedCount === 1
+                                  ? 'bg-[#3d7a68] text-white'
+                                  : 'bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-[#3d7a68]'
+                              }`}
+                            >
+                              Só esta
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {selectedCount === 0 && (
+                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                        Nenhuma agenda selecionada. Apenas os plantões lançados manualmente aparecerão no app.
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 pb-[calc(0.9rem+env(safe-area-inset-bottom))] sm:pb-3.5 flex items-center justify-between gap-2">
+                {onSyncCalendar ? (
+                  <button
+                    type="button"
+                    onClick={onSyncCalendar}
+                    disabled={isSyncing}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#3d7a68] hover:text-[#3d7a68] text-slate-700 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                    <span>{isSyncing ? 'Sincronizando...' : 'Atualizar do Google'}</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsCalendarPickerOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[#3d7a68] hover:bg-[#326556] text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                >
+                  Concluir
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

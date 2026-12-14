@@ -1,10 +1,114 @@
-import { CalendarEvent } from '@/src/types';
+import { CalendarEvent, GoogleCalendarInfo } from '@/src/types';
+
+function isNoisyCalendar(item: any): boolean {
+  const idLower = (item.id || '').toLowerCase();
+  const summaryLower = (item.summaryOverride || item.summary || '').toLowerCase();
+
+  return (
+    idLower.includes('#holiday@group.v.calendar.google.com') ||
+    idLower.includes('holiday@group.calendar.google.com') ||
+    idLower.includes('addressbook#contacts') ||
+    idLower.includes('contacts@group.v.calendar.google.com') ||
+    summaryLower.includes('feriados no brasil') ||
+    summaryLower.includes('feriados nacionais') ||
+    summaryLower.includes('holidays in') ||
+    summaryLower.includes('aniversários') ||
+    summaryLower.includes('birthdays') ||
+    summaryLower.includes('fases da lua')
+  );
+}
+
+export const fetchCalendarList = async (accessToken: string): Promise<GoogleCalendarInfo[]> => {
+  const listResponse = await fetch(
+    'https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader',
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!listResponse.ok) {
+    if (listResponse.status === 401) {
+      throw new Error('Unauthorized');
+    }
+    if (listResponse.status === 403) {
+      const errBody = await listResponse.text().catch(() => '');
+      throw new Error(`403 Forbidden: ${errBody || listResponse.statusText}`);
+    }
+    throw new Error(`Failed to fetch calendarList (${listResponse.status})`);
+  }
+
+  const listData = await listResponse.json();
+  const items: any[] = listData.items || [];
+
+  const filtered = items.filter((item: any) => {
+    if (!item.id) return false;
+    if (isNoisyCalendar(item)) return false;
+    if (item.selected === false && item.hidden === true) return false;
+    return true;
+  });
+
+  const mapped: GoogleCalendarInfo[] = filtered.map((item: any) => {
+    const rawName = (item.summaryOverride || item.summary || '').trim();
+    const isPrimary = Boolean(item.primary || item.id === 'primary');
+    return {
+      id: item.id,
+      summary: rawName || (isPrimary ? 'Agenda Principal' : 'Agenda Compartilhada'),
+      primary: isPrimary,
+      backgroundColor: item.backgroundColor || undefined,
+      accessRole: item.accessRole || undefined,
+    };
+  });
+
+  mapped.sort((a, b) => {
+    if (a.primary && !b.primary) return -1;
+    if (!a.primary && b.primary) return 1;
+    return a.summary.localeCompare(b.summary, 'pt-BR');
+  });
+
+  return mapped;
+};
+
+export const resolveAvailableCalendars = (
+  configCalendars?: GoogleCalendarInfo[],
+  rawEvents?: CalendarEvent[]
+): GoogleCalendarInfo[] => {
+  const map = new Map<string, GoogleCalendarInfo>();
+
+  (configCalendars || []).forEach((c) => {
+    if (c && c.id) {
+      map.set(c.id, c);
+    }
+  });
+
+  const hasPrimary = Array.from(map.values()).some((c) => c.primary);
+
+  (rawEvents || []).forEach((ev) => {
+    const calId = ev.calendarId || 'primary';
+    if (calId === 'primary' && hasPrimary) return;
+    if (!map.has(calId)) {
+      map.set(calId, {
+        id: calId,
+        summary: ev.calendarSummary || (calId === 'primary' ? 'Agenda Principal' : calId),
+        primary: calId === 'primary',
+      });
+    }
+  });
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.primary && !b.primary) return -1;
+    if (!a.primary && b.primary) return 1;
+    return a.summary.localeCompare(b.summary, 'pt-BR');
+  });
+};
 
 export const fetchCalendarEvents = async (
   accessToken: string,
   monthsBack: number,
-  monthsFwd: number
-): Promise<CalendarEvent[]> => {
+  monthsFwd: number,
+  selectedCalendarIds?: string[]
+): Promise<{ events: CalendarEvent[]; calendars: GoogleCalendarInfo[] }> => {
   const now = new Date();
   const safeMonthsBack = monthsBack ?? 15;
   const safeMonthsFwd = monthsFwd ?? 3;
@@ -14,69 +118,37 @@ export const fetchCalendarEvents = async (
   const startIso = start.toISOString();
   const endIso = end.toISOString();
 
-  let calendarsToFetch: Array<{ id: string; summary: string }> = [{ id: 'primary', summary: 'Principal' }];
+  let availableCalendars: GoogleCalendarInfo[] = [
+    { id: 'primary', summary: 'Agenda Principal', primary: true },
+  ];
 
   try {
-    const listResponse = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader', {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (listResponse.ok) {
-      const listData = await listResponse.json();
-      const items = listData.items || [];
-
-      // Filter calendars to fetch:
-      // Include primary, and any other relevant shared / shift / work calendars
-      // Ignore purely noisy public calendars (holidays, contacts, weather)
-      const filtered = items.filter((item: any) => {
-        if (!item.id || item.id === 'primary') return false; // Primary is already explicitly added first
-
-        const idLower = (item.id || '').toLowerCase();
-        const summaryLower = (item.summary || '').toLowerCase();
-
-        const isNoisy =
-          idLower.includes('#holiday@group.v.calendar.google.com') ||
-          idLower.includes('holiday@group.calendar.google.com') ||
-          idLower.includes('addressbook#contacts') ||
-          idLower.includes('contacts@group.v.calendar.google.com') ||
-          summaryLower.includes('feriados no brasil') ||
-          summaryLower.includes('feriados nacionais') ||
-          summaryLower.includes('holidays in') ||
-          summaryLower.includes('aniversários') ||
-          summaryLower.includes('birthdays') ||
-          summaryLower.includes('fases da lua');
-
-        if (isNoisy) return false;
-
-        // Keep all active, selected, or non-hidden calendars
-        if (item.selected === false && item.hidden === true) return false;
-        return true;
-      });
-
-      calendarsToFetch = [
-        { id: 'primary', summary: 'Principal' },
-        ...filtered.map((item: any) => ({
-          id: item.id,
-          summary: item.summary || 'Agenda Compartilhada',
-        })),
-      ];
-    } else if (listResponse.status === 401) {
-      throw new Error('Unauthorized');
-    } else {
-      console.warn('Could not fetch calendar list, status:', listResponse.status);
+    const fetchedList = await fetchCalendarList(accessToken);
+    if (fetchedList.length > 0) {
+      availableCalendars = fetchedList;
     }
   } catch (err: any) {
-    if (err?.message === 'Unauthorized') {
+    if (err?.message === 'Unauthorized' || err?.message?.includes('403')) {
       throw err;
     }
     console.warn('Could not fetch calendar list, falling back to primary:', err);
   }
 
+  let calendarsToFetch = availableCalendars;
+  if (Array.isArray(selectedCalendarIds)) {
+    const selectedSet = new Set(selectedCalendarIds);
+    calendarsToFetch = availableCalendars.filter(
+      (cal) => selectedSet.has(cal.id) || (Boolean(cal.primary) && selectedSet.has('primary'))
+    );
+  }
+
+  if (calendarsToFetch.length === 0) {
+    return { events: [], calendars: availableCalendars };
+  }
+
   const allEvents: CalendarEvent[] = [];
 
-  // Fetch events for each calendar with pagination support
+  // Fetch events for each selected calendar with pagination support
   const fetchPromises = calendarsToFetch.map(async (cal) => {
     const calendarEvents: CalendarEvent[] = [];
     let pageToken: string | null = null;
@@ -105,7 +177,7 @@ export const fetchCalendarEvents = async (
           if (response.status === 401) {
             throw new Error('Unauthorized');
           }
-          if (cal.id === 'primary' && response.status === 403) {
+          if ((cal.primary || cal.id === 'primary') && response.status === 403) {
             const errBody = await response.text().catch(() => '');
             throw new Error(`403 Forbidden: ${errBody || response.statusText}`);
           }
@@ -168,6 +240,5 @@ export const fetchCalendarEvents = async (
     }
   }
 
-  return uniqueEvents;
+  return { events: uniqueEvents, calendars: availableCalendars };
 };
-
