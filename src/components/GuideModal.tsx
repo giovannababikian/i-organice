@@ -101,7 +101,7 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Histórico</strong>, veja a listagem completa com valores, regras e estatísticas.</p>
+                <p>Na aba <strong>Plantões</strong>, veja a listagem por local, valores, regras e estatísticas.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
                 <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
               </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
-import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, History, Receipt } from 'lucide-react';
+import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, ClipboardList, Receipt } from 'lucide-react';
 import {
   auth,
   initAuth,
@@ -1803,8 +1803,8 @@ export default function App() {
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <History className="w-4 h-4" />
-                  <span>Histórico</span>
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Plantões</span>
                 </button>
 
                 <button
@@ -1947,9 +1947,9 @@ export default function App() {
                     {activeTab === 'historico' && (
                       <span className="absolute top-0 left-3 right-3 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
-                    <History className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
+                    <ClipboardList className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
                     <span className={`text-[10px] ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
-                      Histórico
+                      Plantões
                     </span>
                   </button>
 

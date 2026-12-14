@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   AlertTriangle,
   FileSpreadsheet,
   CheckCircle2,
@@ -167,6 +168,7 @@ export default function HistoricoView({
 }: HistoricoViewProps) {
   const [subTab, setSubTab] = useState<'listagem' | 'estatisticas'>('listagem');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [chartView, setChartView] = useState<'completo' | 'receitas' | 'savings_rate'>('completo');
   const [hoursScope, setHoursScope] = useState<'month' | 'all'>('month');
   const [isDiagOpen, setIsDiagOpen] = useState(false);
@@ -226,6 +228,78 @@ export default function HistoricoView({
   const filteredReceivedCount = useMemo(() => filteredShifts.filter((s) => s.received).length, [filteredShifts]);
   const allFilteredReceived = filteredShifts.length > 0 && filteredReceivedCount === filteredShifts.length;
   const someFilteredReceived = filteredReceivedCount > 0;
+
+  const groupedLocations = useMemo(() => {
+    const groupsMap = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        incomeType: 'liquido' | 'bruto' | 'misto';
+        shifts: Shift[];
+        totalValue: number;
+        totalHours: number;
+        receivedCount: number;
+      }
+    >();
+
+    // Preserve configured dutyTypes ordering
+    dutyTypes.forEach((dt) => {
+      groupsMap.set(dt.id, {
+        id: dt.id,
+        name: dt.name,
+        incomeType: dt.incomeType === 'bruto' ? 'bruto' : 'liquido',
+        shifts: [],
+        totalValue: 0,
+        totalHours: 0,
+        receivedCount: 0,
+      });
+    });
+
+    filteredShifts.forEach((s) => {
+      const isKnownDt = dutyTypes.some((d) => d.id === s.dutyTypeId);
+      const groupId = isKnownDt ? s.dutyTypeId : 'avulso';
+      const existing = groupsMap.get(groupId);
+      if (existing) {
+        existing.shifts.push(s);
+        existing.totalValue += s.value || 0;
+        existing.totalHours += s.hours || 0;
+        if (s.received) existing.receivedCount += 1;
+        if (s.incomeType && existing.incomeType !== s.incomeType && existing.shifts.length > 1) {
+          existing.incomeType = 'misto';
+        }
+      } else {
+        groupsMap.set('avulso', {
+          id: 'avulso',
+          name: 'Plantões Extras / Avulsos',
+          incomeType: s.incomeType === 'bruto' ? 'bruto' : 'liquido',
+          shifts: [s],
+          totalValue: s.value || 0,
+          totalHours: s.hours || 0,
+          receivedCount: s.received ? 1 : 0,
+        });
+      }
+    });
+
+    return Array.from(groupsMap.values()).filter((g) => g.shifts.length > 0);
+  }, [filteredShifts, dutyTypes]);
+
+  const toggleGroupExpanded = (groupId: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
+  };
+
+  const handleToggleGroupReceived = (groupShifts: Shift[], targetState: boolean) => {
+    const targetIds = groupShifts.filter((s) => s.received !== targetState).map((s) => s.id);
+    if (targetIds.length === 0) return;
+    if (onSetShiftsReceived) {
+      onSetShiftsReceived(targetIds, targetState);
+    } else {
+      targetIds.forEach((id) => onToggleReceived(id));
+    }
+  };
 
   const handleToggleAllFiltered = (targetState: boolean) => {
     const targetIds = filteredShifts.filter((s) => s.received !== targetState).map((s) => s.id);
@@ -540,134 +614,232 @@ export default function HistoricoView({
             )}
           </div>
 
-          {/* Flat List: 1 row per shift */}
-          {filteredShifts.length > 0 ? (
-            <div className="divide-y divide-slate-100">
-              {filteredShifts.map((s) => {
-                const dateFormatted = s.startDate.split('-').reverse().join('/');
-                const localLabel = s.dutyTypeName || 'Plantão Avulso';
-                const showTitle = s.title && s.title !== localLabel;
+          {/* Expandable Accordion List by Local: click a local to open its shifts below */}
+          {groupedLocations.length > 0 ? (
+            <div className="divide-y divide-slate-200/80">
+              {groupedLocations.map((group) => {
+                const isExpanded = Boolean(expandedGroups[group.id]);
+                const allGroupReceived = group.shifts.length > 0 && group.receivedCount === group.shifts.length;
+                const someGroupReceived = group.receivedCount > 0;
+                const totalHoursLabel = Math.round(group.totalHours * 10) / 10;
 
                 return (
-                  <div
-                    key={s.id}
-                    className={`px-3.5 py-3 sm:px-4 flex items-center justify-between gap-2.5 hover:bg-slate-50/70 transition ${
-                      s.received ? 'bg-emerald-50/15' : ''
-                    }`}
-                  >
-                    {/* Left: Received toggle + Date + Location + Mandatory Rules */}
-                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      <input
-                        type="checkbox"
-                        checked={s.received}
-                        onChange={() => onToggleReceived(s.id)}
-                        className="mt-1 w-4 h-4 text-[#3d7a68] rounded border-slate-300 focus:ring-[#3d7a68] cursor-pointer shrink-0"
-                        title={s.received ? 'Marcar como a receber' : 'Marcar como recebido'}
-                      />
+                  <div key={group.id} className="bg-white">
+                    {/* Accordion Header Row */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleGroupExpanded(group.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupExpanded(group.id);
+                        }
+                      }}
+                      className={`px-3.5 py-3.5 sm:px-5 flex items-center justify-between gap-3 cursor-pointer select-none transition hover:bg-slate-50/80 ${
+                        isExpanded ? 'bg-slate-50/60' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <input
+                          type="checkbox"
+                          checked={allGroupReceived}
+                          ref={(input) => {
+                            if (input) input.indeterminate = someGroupReceived && !allGroupReceived;
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => handleToggleGroupReceived(group.shifts, e.target.checked)}
+                          className="w-4 h-4 text-[#3d7a68] rounded border-slate-300 focus:ring-[#3d7a68] cursor-pointer shrink-0"
+                          title={allGroupReceived ? 'Desmarcar recebidos do local' : 'Marcar todos deste local como recebidos'}
+                          aria-label={`Marcar recebidos de ${group.name}`}
+                        />
 
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="font-mono text-xs font-extrabold text-slate-800 tabular-nums">
-                            {dateFormatted}
-                          </span>
-                          <span className="text-xs font-bold text-slate-900 truncate">
-                            {localLabel}
-                          </span>
-                          {showTitle && (
-                            <span className="text-[11px] text-slate-500 truncate">
-                              · {s.title}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-extrabold text-slate-900 truncate">
+                              {group.name}
+                            </h3>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 font-medium">
+                            <span>
+                              {group.shifts.length} {group.shifts.length === 1 ? 'plantão' : 'plantões'}
                             </span>
-                          )}
-                        </div>
-
-                        {/* Mandatory Rules & Badges */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                          <span className="font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                            {s.displayAmount || `${s.hours}h`}
-                          </span>
-                          <span
-                            className={`font-bold px-1.5 py-0.5 rounded ${
-                              s.incomeType === 'bruto'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200/70'
-                                : 'bg-emerald-50 text-[#3d7a68] border border-emerald-200/60'
-                            }`}
-                          >
-                            {s.incomeType === 'bruto' ? 'Bruto' : 'Líquido'}
-                          </span>
-                          <span
-                            className={`font-semibold px-1.5 py-0.5 rounded ${
-                              s.isWeekend ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {s.isWeekend ? 'Fim de semana' : 'Semana'}
-                          </span>
-                          <span
-                            className={`font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5 ${
-                              s.received ? 'bg-[#e7f1ee] text-[#3d7a68]' : 'bg-amber-50 text-amber-700'
-                            }`}
-                          >
-                            {s.received ? (
+                            {totalHoursLabel > 0 && (
                               <>
-                                <CheckCircle2 className="w-2.5 h-2.5" /> Recebido
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">{totalHoursLabel}h</span>
                               </>
-                            ) : (
-                              'A receber'
                             )}
-                          </span>
-
-                          {s.isPackageExtra && (
-                            <span className="font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">
-                              Incluso no pacote
+                            <span aria-hidden="true">·</span>
+                            <span className={group.incomeType === 'bruto' ? 'text-amber-700 font-semibold' : 'text-[#3d7a68] font-semibold'}>
+                              {group.incomeType === 'bruto' ? 'Bruto' : group.incomeType === 'liquido' ? 'Líquido' : 'Misto'}
                             </span>
-                          )}
-                          {s.noRule && (
-                            <span className="font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-600">
-                              Sem regra de valor
+                            <span aria-hidden="true">·</span>
+                            <span className={allGroupReceived ? 'text-emerald-700 font-bold' : 'text-slate-600'}>
+                              {group.receivedCount}/{group.shifts.length} recebidos
                             </span>
-                          )}
-                          {s.anomaly && (
-                            <span className="font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-600 inline-flex items-center gap-0.5">
-                              <AlertTriangle className="w-2.5 h-2.5" /> Verificar horas
-                            </span>
-                          )}
-                          {s.crossesBoundary && (
-                            <span className="font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 inline-flex items-center gap-0.5">
-                              <AlertTriangle className="w-2.5 h-2.5" /> Cruza limite
-                            </span>
-                          )}
-                          {s.budgetMonthKey && s.budgetMonthKey !== s.paymentMonthKey && (
-                            <span className="font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                              Orç: {s.budgetMonthKey.split('-').reverse().join('/')}
-                            </span>
-                          )}
+                          </div>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <span className="font-mono font-black text-xs sm:text-sm text-slate-900 tabular-nums">
+                          {fmtBRL(group.totalValue)}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onAddManualShiftTrigger(group.id !== 'avulso' ? group.id : undefined);
+                          }}
+                          className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-[#3d7a68] hover:border-[#3d7a68] transition cursor-pointer"
+                          title={`Adicionar plantão em ${group.name}`}
+                          aria-label={`Adicionar plantão em ${group.name}`}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
+                            isExpanded ? 'rotate-180 text-[#3d7a68]' : ''
+                          }`}
+                        />
                       </div>
                     </div>
 
-                    {/* Right: Value + Pencil Edit + Delete */}
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <span className="font-mono font-black text-xs sm:text-sm text-slate-900 tabular-nums">
-                        {fmtBRL(s.value)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openEditShift(s)}
-                        className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-[#3d7a68] hover:border-[#3d7a68] active:scale-95 transition cursor-pointer"
-                        title="Editar plantão"
-                        aria-label="Editar plantão"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onIgnoreShift(s.id)}
-                        className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
-                        title="Remover plantão"
-                        aria-label="Remover plantão"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {/* Expanded Shift List Below */}
+                    {isExpanded && (
+                      <div className="border-t border-slate-100 bg-slate-50/40 divide-y divide-slate-100">
+                        {group.shifts.map((s) => {
+                          const dateFormatted = s.startDate.split('-').reverse().join('/');
+                          const localLabel = s.dutyTypeName || 'Plantão Avulso';
+                          const showTitle = s.title && s.title !== localLabel;
+
+                          return (
+                            <div
+                              key={s.id}
+                              className={`pl-9 pr-3.5 py-3 sm:pl-12 sm:pr-5 flex items-center justify-between gap-2.5 hover:bg-white/90 transition ${
+                                s.received ? 'bg-emerald-50/20' : ''
+                              }`}
+                            >
+                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                <input
+                                  type="checkbox"
+                                  checked={s.received}
+                                  onChange={() => onToggleReceived(s.id)}
+                                  className="mt-0.5 w-4 h-4 text-[#3d7a68] rounded border-slate-300 focus:ring-[#3d7a68] cursor-pointer shrink-0"
+                                  title={s.received ? 'Marcar como a receber' : 'Marcar como recebido'}
+                                />
+
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    <span className="font-mono text-xs font-extrabold text-slate-800 tabular-nums">
+                                      {dateFormatted}
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-900 truncate">
+                                      {showTitle ? s.title : localLabel}
+                                    </span>
+                                  </div>
+
+                                  {/* Mandatory Rules & Status Inline Metadata */}
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                                    <span className="font-mono font-semibold text-slate-700 tabular-nums">
+                                      {s.displayAmount || `${s.hours}h`}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className={s.incomeType === 'bruto' ? 'text-amber-700 font-semibold' : 'text-[#3d7a68] font-semibold'}>
+                                      {s.incomeType === 'bruto' ? 'Bruto' : 'Líquido'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span className={s.isWeekend ? 'text-purple-700 font-semibold' : 'text-slate-600'}>
+                                      {s.isWeekend ? 'Fim de semana' : 'Semana'}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                    <span
+                                      className={`font-bold inline-flex items-center gap-1 ${
+                                        s.received ? 'text-[#3d7a68]' : 'text-amber-700'
+                                      }`}
+                                    >
+                                      {s.received ? (
+                                        <>
+                                          <CheckCircle2 className="w-3 h-3" /> Recebido
+                                        </>
+                                      ) : (
+                                        'A receber'
+                                      )}
+                                    </span>
+
+                                    {s.isPackageExtra && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-semibold text-sky-700">Incluso no pacote</span>
+                                      </>
+                                    )}
+                                    {s.noRule && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-semibold text-red-600">Sem regra de valor</span>
+                                      </>
+                                    )}
+                                    {s.anomaly && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-semibold text-red-600 inline-flex items-center gap-0.5">
+                                          <AlertTriangle className="w-3 h-3" /> Verificar horas
+                                        </span>
+                                      </>
+                                    )}
+                                    {s.crossesBoundary && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-semibold text-amber-700 inline-flex items-center gap-0.5">
+                                          <AlertTriangle className="w-3 h-3" /> Cruza limite
+                                        </span>
+                                      </>
+                                    )}
+                                    {s.budgetMonthKey && s.budgetMonthKey !== s.paymentMonthKey && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span className="font-bold text-emerald-700">
+                                          Orç: {s.budgetMonthKey.split('-').reverse().join('/')}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Right: Value + Pencil Edit + Delete */}
+                              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                <span className="font-mono font-black text-xs sm:text-sm text-slate-900 tabular-nums">
+                                  {fmtBRL(s.value)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditShift(s)}
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-[#3d7a68] hover:border-[#3d7a68] active:scale-95 transition cursor-pointer"
+                                  title="Editar plantão"
+                                  aria-label="Editar plantão"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onIgnoreShift(s.id)}
+                                  className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                                  title="Remover plantão"
+                                  aria-label="Remover plantão"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })}

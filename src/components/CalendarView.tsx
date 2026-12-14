@@ -46,14 +46,14 @@ interface CalendarViewProps {
 type ViewMode = 'month' | 'week' | 'day' | 'agenda';
 
 const DUTY_COLORS = [
-  { bg: 'bg-emerald-100 text-emerald-800 border-emerald-300', badge: 'bg-emerald-500', hex: '#10b981', darkText: 'text-emerald-700' },
-  { bg: 'bg-teal-100 text-teal-800 border-teal-300', badge: 'bg-teal-500', hex: '#14b8a6', darkText: 'text-teal-700' },
-  { bg: 'bg-indigo-100 text-indigo-800 border-indigo-300', badge: 'bg-indigo-500', hex: '#6366f1', darkText: 'text-indigo-700' },
-  { bg: 'bg-amber-100 text-amber-800 border-amber-300', badge: 'bg-amber-500', hex: '#f59e0b', darkText: 'text-amber-700' },
-  { bg: 'bg-purple-100 text-purple-800 border-purple-300', badge: 'bg-purple-500', hex: '#8b5cf6', darkText: 'text-purple-700' },
-  { bg: 'bg-rose-100 text-rose-800 border-rose-300', badge: 'bg-rose-500', hex: '#f43f5e', darkText: 'text-rose-700' },
-  { bg: 'bg-cyan-100 text-cyan-800 border-cyan-300', badge: 'bg-cyan-500', hex: '#06b6d4', darkText: 'text-cyan-700' },
-  { bg: 'bg-sky-100 text-sky-800 border-sky-300', badge: 'bg-sky-500', hex: '#0ea5e9', darkText: 'text-sky-700' },
+  { bg: 'bg-emerald-50/90 text-emerald-950 border-emerald-200/80', badge: 'bg-emerald-500', hex: '#10b981', darkText: 'text-emerald-800' },
+  { bg: 'bg-sky-50/90 text-sky-950 border-sky-200/80', badge: 'bg-sky-500', hex: '#0ea5e9', darkText: 'text-sky-800' },
+  { bg: 'bg-indigo-50/90 text-indigo-950 border-indigo-200/80', badge: 'bg-indigo-500', hex: '#6366f1', darkText: 'text-indigo-800' },
+  { bg: 'bg-amber-50/90 text-amber-950 border-amber-200/80', badge: 'bg-amber-500', hex: '#f59e0b', darkText: 'text-amber-800' },
+  { bg: 'bg-violet-50/90 text-violet-950 border-violet-200/80', badge: 'bg-violet-500', hex: '#8b5cf6', darkText: 'text-violet-800' },
+  { bg: 'bg-rose-50/90 text-rose-950 border-rose-200/80', badge: 'bg-rose-500', hex: '#f43f5e', darkText: 'text-rose-800' },
+  { bg: 'bg-teal-50/90 text-teal-950 border-teal-200/80', badge: 'bg-teal-500', hex: '#14b8a6', darkText: 'text-teal-800' },
+  { bg: 'bg-cyan-50/90 text-cyan-950 border-cyan-200/80', badge: 'bg-cyan-500', hex: '#06b6d4', darkText: 'text-cyan-800' },
 ];
 
 export default function CalendarView({
@@ -92,7 +92,7 @@ export default function CalendarView({
   const dutyTypeColorMap = useMemo(() => {
     const map: Record<string, typeof DUTY_COLORS[0]> = {
       avulso: {
-        bg: 'bg-amber-100 text-amber-900 border-amber-300',
+        bg: 'bg-amber-50/90 text-amber-950 border-amber-200/80',
         badge: 'bg-amber-500',
         hex: '#f59e0b',
         darkText: 'text-amber-800',
@@ -205,7 +205,7 @@ export default function CalendarView({
     }
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    const days: { dateStr: string; dayNum: number; isCurrentMonth: boolean; dateObj: Date }[] = [];
+    const days: { dateStr: string; dayNum: number; isCurrentMonth: boolean; isWeekend: boolean; dateObj: Date }[] = [];
 
     const prevMonthLastDate = new Date(year, month, 0).getDate();
     for (let i = startDayOfWeek - 1; i >= 0; i--) {
@@ -214,10 +214,12 @@ export default function CalendarView({
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const dayStr = String(d).padStart(2, '0');
+      const dow = dateObj.getDay();
       days.push({
         dateStr: `${y}-${m}-${dayStr}`,
         dayNum: d,
         isCurrentMonth: false,
+        isWeekend: dow === 0 || dow === 6,
         dateObj,
       });
     }
@@ -226,10 +228,12 @@ export default function CalendarView({
       const dateObj = new Date(year, month, d);
       const mStr = String(month + 1).padStart(2, '0');
       const dayStr = String(d).padStart(2, '0');
+      const dow = dateObj.getDay();
       days.push({
         dateStr: `${year}-${mStr}-${dayStr}`,
         dayNum: d,
         isCurrentMonth: true,
+        isWeekend: dow === 0 || dow === 6,
         dateObj,
       });
     }
@@ -240,10 +244,12 @@ export default function CalendarView({
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const dayStr = String(d).padStart(2, '0');
+      const dow = dateObj.getDay();
       days.push({
         dateStr: `${y}-${m}-${dayStr}`,
         dayNum: d,
         isCurrentMonth: false,
+        isWeekend: dow === 0 || dow === 6,
         dateObj,
       });
     }
@@ -282,10 +288,18 @@ export default function CalendarView({
     return `${y}-${m}-${d}`;
   }, [currentDate]);
 
-  const totalHoursDay = useMemo(() => {
-    const dayShifts = shiftsByDate[selectedDayKey] || [];
-    return dayShifts.reduce((acc, s) => acc + (s.hours || 0), 0);
-  }, [shiftsByDate, selectedDayKey]);
+  const selectedDayShifts = shiftsByDate[selectedDayKey] || [];
+  const selectedDayEvents = eventsByDate[selectedDayKey] || [];
+  const selectedDayTotalHours = useMemo(
+    () => Math.round(selectedDayShifts.reduce((acc, s) => acc + (s.hours || 0), 0) * 10) / 10,
+    [selectedDayShifts]
+  );
+  const selectedDayTotalValue = useMemo(
+    () => selectedDayShifts.reduce((acc, s) => acc + (s.value || 0), 0),
+    [selectedDayShifts]
+  );
+
+  const totalHoursDay = selectedDayTotalHours;
 
   const totalHoursWeek = useMemo(() => {
     const startOfWeek = new Date(currentDate);
@@ -304,7 +318,7 @@ export default function CalendarView({
       const dayShifts = shiftsByDate[dateKey] || [];
       sum += dayShifts.reduce((acc, s) => acc + (s.hours || 0), 0);
     }
-    return sum;
+    return Math.round(sum * 10) / 10;
   }, [currentDate, isMondayStart, shiftsByDate]);
 
   const agendaMonthShifts = useMemo(() => {
@@ -313,17 +327,38 @@ export default function CalendarView({
       .sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
   }, [activeShifts, currentMonthKey]);
 
+  const monthStats = useMemo(() => {
+    const totalHours = Math.round(agendaMonthShifts.reduce((acc, s) => acc + (s.hours || 0), 0) * 10) / 10;
+    const totalVal = agendaMonthShifts.reduce((acc, s) => acc + (s.value || 0), 0);
+    return {
+      count: agendaMonthShifts.length,
+      totalHours,
+      totalVal,
+    };
+  }, [agendaMonthShifts]);
+
+  const activeLegendDutyTypes = useMemo(() => {
+    const usedIds = new Set(agendaMonthShifts.map((s) => s.dutyTypeId));
+    const list = dutyTypes.filter((dt) => usedIds.has(dt.id));
+    const hasExtra = agendaMonthShifts.some((s) => s.dutyTypeId === 'avulso' || !dutyTypes.some((d) => d.id === s.dutyTypeId));
+    return { list, hasExtra };
+  }, [agendaMonthShifts, dutyTypes]);
+
   const todayDate = new Date();
   const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
 
   return (
-    <div className="space-y-3" id="google-calendar-applet-view">
-      {/* Compact Agenda Toolbar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 space-y-2.5">
+    <div className="space-y-3.5" id="google-calendar-applet-view">
+      {/* Compact, Breathable Agenda Toolbar */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {/* Date Navigation */}
           <div className="flex items-center justify-between sm:justify-start gap-2.5">
-            <div className="flex items-center gap-1.5">
+            <h2 className="font-display text-base sm:text-xl font-extrabold text-slate-900 tracking-tight capitalize">
+              {headerTitle}
+            </h2>
+
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={handleToday}
@@ -336,6 +371,7 @@ export default function CalendarView({
                 onClick={handlePrev}
                 className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95 transition cursor-pointer"
                 title="Anterior"
+                aria-label="Período anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -344,13 +380,11 @@ export default function CalendarView({
                 onClick={handleNext}
                 className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95 transition cursor-pointer"
                 title="Próximo"
+                aria-label="Próximo período"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-              {headerTitle}
-            </h2>
           </div>
 
           {/* Horizontal View Switcher */}
@@ -358,8 +392,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => setViewMode('month')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                viewMode === 'month' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                viewMode === 'month' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Mês
@@ -367,8 +401,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => setViewMode('week')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                viewMode === 'week' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                viewMode === 'week' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Semana
@@ -376,8 +410,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => setViewMode('day')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                viewMode === 'day' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                viewMode === 'day' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Dia
@@ -385,8 +419,8 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => setViewMode('agenda')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                viewMode === 'agenda' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                viewMode === 'agenda' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Lista
@@ -394,23 +428,23 @@ export default function CalendarView({
           </div>
         </div>
 
-        {/* Compact Search & Filter Row */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-          <div className="relative flex-1 min-w-[140px] sm:max-w-[230px]">
+        {/* Streamlined Search, Filter & Quick Summary Row */}
+        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 text-xs">
+          <div className="relative flex-1 min-w-[135px] sm:max-w-[230px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Buscar plantão ou local..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/60 text-slate-800 placeholder-slate-400 text-xs focus:bg-white focus:outline-none focus:border-[#3d7a68] transition"
+              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-xl bg-slate-50/70 text-slate-800 placeholder-slate-400 text-xs focus:bg-white focus:outline-none focus:border-[#3d7a68] transition"
             />
           </div>
 
           <select
             value={filterDutyTypeId}
             onChange={(e) => setFilterDutyTypeId(e.target.value)}
-            className="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold cursor-pointer focus:outline-none focus:border-[#3d7a68] max-w-[180px]"
+            className="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-white text-slate-700 text-xs font-semibold cursor-pointer focus:outline-none focus:border-[#3d7a68] max-w-[175px]"
           >
             <option value="all">Todos os locais</option>
             <option value="avulso">Extras / Avulsos</option>
@@ -420,6 +454,18 @@ export default function CalendarView({
               </option>
             ))}
           </select>
+
+          <div className="hidden lg:flex items-center gap-2 text-[11px] font-semibold text-slate-500 ml-1 tabular-nums">
+            <span>{monthStats.count} plantões no mês</span>
+            {monthStats.totalHours > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{monthStats.totalHours}h</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span className="font-bold text-[#3d7a68]">{formatVal(monthStats.totalVal)}</span>
+          </div>
 
           {isCalendarMode && (
             <label className="flex items-center gap-1.5 cursor-pointer text-slate-600 select-none ml-auto text-[11px] font-medium">
@@ -437,116 +483,329 @@ export default function CalendarView({
 
       {/* VIEW RENDER: MONTH VIEW */}
       {viewMode === 'month' && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/80 text-center font-bold text-[11px] text-slate-500 py-2">
-            {weekDayLabels.map((lbl) => (
-              <div key={lbl}>{lbl}</div>
-            ))}
-          </div>
+        <div className="space-y-3">
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
+            {/* Clean Weekday Header */}
+            <div className="grid grid-cols-7 border-b border-slate-200/70 bg-slate-50/70 text-center font-bold text-[11px] py-2.5">
+              {weekDayLabels.map((lbl) => {
+                const isWknd = lbl === 'Dom' || lbl === 'Sáb';
+                return (
+                  <div key={lbl} className={isWknd ? 'text-slate-400' : 'text-slate-600'}>
+                    {lbl}
+                  </div>
+                );
+              })}
+            </div>
 
-          <div className="grid grid-cols-7 auto-rows-fr divide-x divide-y divide-slate-100">
-            {monthGridDays.map((dayObj) => {
-              const dayShifts = shiftsByDate[dayObj.dateStr] || [];
-              const dayEvents = eventsByDate[dayObj.dateStr] || [];
-              const isToday = dayObj.dateStr === todayStr;
-              const dayTotalHours = dayShifts.reduce((a, b) => a + (b.hours || 0), 0);
-              const dayTotalValue = dayShifts.reduce((a, b) => a + (b.value || 0), 0);
+            {/* MOBILE COMPACT CLEAN GRID + COLOR INDICATORS (No cramped truncated text!) */}
+            <div className="grid grid-cols-7 sm:hidden divide-x divide-y divide-slate-100">
+              {monthGridDays.map((dayObj) => {
+                const dayShifts = shiftsByDate[dayObj.dateStr] || [];
+                const dayEvents = eventsByDate[dayObj.dateStr] || [];
+                const isToday = dayObj.dateStr === todayStr;
+                const isSelected = dayObj.dateStr === selectedDayKey;
 
-              return (
-                <div
-                  key={dayObj.dateStr}
-                  onClick={() => {
-                    if (dayShifts.length === 0 && dayEvents.length === 0 && dayObj.isCurrentMonth) {
-                      onAddManualShiftTrigger(undefined, dayObj.dateStr);
-                    }
-                  }}
-                  className={`min-h-[76px] sm:min-h-[104px] p-1 sm:p-1.5 flex flex-col transition ${
-                    !dayObj.isCurrentMonth
-                      ? 'bg-slate-50/40 opacity-45'
-                      : dayShifts.length === 0 && dayEvents.length === 0
-                      ? 'bg-white hover:bg-emerald-50/20 cursor-pointer'
-                      : 'bg-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1 px-0.5">
+                return (
+                  <button
+                    key={dayObj.dateStr}
+                    type="button"
+                    onClick={() => setCurrentDate(dayObj.dateObj)}
+                    className={`min-h-[56px] p-1.5 flex flex-col items-center justify-between transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-50/85 ring-1 ring-inset ring-[#3d7a68]/40'
+                        : !dayObj.isCurrentMonth
+                        ? 'bg-slate-50/60 opacity-40'
+                        : dayObj.isWeekend
+                        ? 'bg-slate-50/45 hover:bg-slate-100/60'
+                        : 'bg-white hover:bg-slate-50'
+                    }`}
+                  >
                     <span
-                      className={`text-[11px] sm:text-xs font-bold w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded-full ${
+                      className={`w-6 h-6 text-xs font-bold flex items-center justify-center rounded-full tabular-nums ${
                         isToday
-                          ? 'bg-[#3d7a68] text-white shadow-2xs font-black'
-                          : 'text-slate-700'
+                          ? 'bg-[#3d7a68] text-white font-black shadow-2xs'
+                          : isSelected
+                          ? 'bg-slate-900 text-white font-extrabold'
+                          : 'text-slate-800'
                       }`}
                     >
                       {dayObj.dayNum}
                     </span>
 
-                    {dayShifts.length > 0 && dayTotalHours > 0 && (
+                    {/* Color Bars / Dots for Shifts & Events */}
+                    <div className="w-full flex items-center justify-center gap-0.5 flex-wrap min-h-[10px]">
+                      {dayShifts.slice(0, 3).map((s) => {
+                        const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
+                        return (
+                          <span
+                            key={s.id}
+                            className={`h-1.5 rounded-full ${dayShifts.length === 1 ? 'w-5' : 'w-2'} ${dtColor.badge}`}
+                          />
+                        );
+                      })}
+                      {dayShifts.length > 3 && (
+                        <span className="text-[9px] font-extrabold text-slate-500 leading-none">
+                          +{dayShifts.length - 3}
+                        </span>
+                      )}
+                      {!onlyShifts && dayShifts.length === 0 && dayEvents.length > 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* DESKTOP BREATHABLE GRID (Readable shift rows + max 3 visible + "+N mais") */}
+            <div className="hidden sm:grid grid-cols-7 auto-rows-fr divide-x divide-y divide-slate-100">
+              {monthGridDays.map((dayObj) => {
+                const dayShifts = shiftsByDate[dayObj.dateStr] || [];
+                const dayEvents = eventsByDate[dayObj.dateStr] || [];
+                const isToday = dayObj.dateStr === todayStr;
+                const isSelected = dayObj.dateStr === selectedDayKey;
+                const dayTotalHours = Math.round(dayShifts.reduce((a, b) => a + (b.hours || 0), 0) * 10) / 10;
+                const visibleShifts = dayShifts.slice(0, 3);
+                const extraShiftsCount = Math.max(0, dayShifts.length - 3);
+                const visibleEvents = !onlyShifts && dayShifts.length < 3 ? dayEvents.slice(0, 3 - dayShifts.length) : [];
+                const extraEventsCount = !onlyShifts ? Math.max(0, dayEvents.length - visibleEvents.length) : 0;
+                const hiddenTotal = extraShiftsCount + extraEventsCount;
+
+                return (
+                  <div
+                    key={dayObj.dateStr}
+                    onClick={() => {
+                      setCurrentDate(dayObj.dateObj);
+                      if (dayShifts.length === 0 && dayEvents.length === 0 && dayObj.isCurrentMonth) {
+                        onAddManualShiftTrigger(undefined, dayObj.dateStr);
+                      }
+                    }}
+                    className={`group min-h-[116px] p-2 flex flex-col transition ${
+                      !dayObj.isCurrentMonth
+                        ? 'bg-slate-50/60 opacity-45'
+                        : isSelected
+                        ? 'bg-emerald-50/25'
+                        : dayObj.isWeekend
+                        ? 'bg-slate-50/40 hover:bg-slate-50/90'
+                        : 'bg-white hover:bg-slate-50/60'
+                    } ${dayShifts.length === 0 && dayEvents.length === 0 && dayObj.isCurrentMonth ? 'cursor-pointer' : ''}`}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
                       <span
-                        className="hidden sm:inline text-[9px] font-extrabold text-[#3d7a68] bg-emerald-50 border border-emerald-100 px-1 py-0.5 rounded"
-                        title={`Total: ${dayTotalHours}h (${formatVal(dayTotalValue)})`}
+                        className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full tabular-nums ${
+                          isToday
+                            ? 'bg-[#3d7a68] text-white shadow-2xs font-black'
+                            : isSelected
+                            ? 'bg-slate-900 text-white font-extrabold'
+                            : 'text-slate-700'
+                        }`}
                       >
-                        {dayTotalHours}h
+                        {dayObj.dayNum}
                       </span>
-                    )}
-                  </div>
 
-                  <div className="space-y-1 flex-1 overflow-y-auto max-h-[96px] sm:max-h-[115px] scrollbar-thin pr-0.5">
-                    {dayShifts.map((s) => {
-                      const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
-                      const timeStr = s.displayAmount || `${s.hours}h`;
+                      {dayShifts.length > 0 && dayTotalHours > 0 ? (
+                        <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                          {dayTotalHours}h
+                        </span>
+                      ) : dayObj.isCurrentMonth && dayShifts.length === 0 && dayEvents.length === 0 ? (
+                        <span className="opacity-0 group-hover:opacity-100 text-[10px] font-bold text-[#3d7a68] transition">
+                          + Plantão
+                        </span>
+                      ) : null}
+                    </div>
 
-                      return (
-                        <div
-                          key={s.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openShiftDetail(s);
-                          }}
-                          className={`p-1 sm:p-1.5 rounded-lg border text-[10px] sm:text-[11px] leading-tight cursor-pointer transition hover:shadow-xs active:scale-[0.98] ${
-                            s.received
-                              ? 'bg-emerald-50/85 border-emerald-200 text-emerald-950'
-                              : `${dtColor.bg}`
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1 font-bold truncate">
-                            <span className="truncate">{s.title || s.dutyTypeName}</span>
-                            <span className="hidden sm:inline text-[9px] opacity-80 shrink-0 font-mono">
-                              {timeStr}
-                            </span>
-                          </div>
+                    <div className="space-y-1 flex-1">
+                      {visibleShifts.map((s) => {
+                        const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
+                        const timeStr = s.displayAmount || `${s.hours}h`;
 
-                          <div className="flex items-center justify-between gap-1 mt-0.5 text-[9px] sm:text-[10px]">
-                            <span className="font-extrabold opacity-90 truncate tabular-nums">
-                              {formatVal(s.value)}
-                            </span>
-                            {s.received ? (
-                              <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600 shrink-0" />
-                            ) : (
-                              <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-600 shrink-0" />
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openShiftDetail(s);
+                            }}
+                            className={`w-full text-left px-2 py-1 rounded-lg border text-[11px] leading-snug cursor-pointer transition hover:shadow-xs active:scale-[0.99] ${dtColor.bg}`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dtColor.badge}`} />
+                                <span className="font-bold truncate">{s.title || s.dutyTypeName}</span>
+                              </span>
+                              {s.received ? (
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                              ) : (
+                                <Clock className="w-3 h-3 text-amber-600 shrink-0" />
+                              )}
+                            </div>
 
-                    {!onlyShifts &&
-                      dayEvents.map((ev) => (
-                        <div
+                            <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] opacity-85 pl-3">
+                              <span className="truncate">{timeStr}</span>
+                              <span className="font-mono font-extrabold tabular-nums shrink-0">
+                                {formatVal(s.value)}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      {visibleEvents.map((ev) => (
+                        <button
                           key={ev.id}
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedEvent(ev);
                             setSelectedShift(null);
                           }}
-                          className="p-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[9px] sm:text-[10px] font-medium truncate cursor-pointer hover:bg-slate-200 transition"
+                          className="w-full text-left px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-medium truncate cursor-pointer hover:bg-slate-200 transition"
                           title={ev.summary}
                         >
                           {ev.summary}
-                        </div>
+                        </button>
                       ))}
+
+                      {hiddenTotal > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCurrentDate(dayObj.dateObj);
+                            setViewMode('day');
+                          }}
+                          className="w-full text-left px-1.5 py-0.5 text-[10px] font-bold text-[#3d7a68] hover:underline cursor-pointer"
+                        >
+                          +{hiddenTotal} {hiddenTotal === 1 ? 'outro' : 'outros'}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            {/* Subtle Location Color Legend */}
+            {(activeLegendDutyTypes.list.length > 0 || activeLegendDutyTypes.hasExtra) && (
+              <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+                {activeLegendDutyTypes.list.map((dt) => {
+                  const c = dutyTypeColorMap[dt.id] || DUTY_COLORS[0];
+                  return (
+                    <span key={dt.id} className="inline-flex items-center gap-1.5 font-medium">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${c.badge}`} />
+                      <span className="truncate max-w-[150px]">{dt.name}</span>
+                    </span>
+                  );
+                })}
+                {activeLegendDutyTypes.hasExtra && (
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <span className="w-2 h-2 rounded-full shrink-0 bg-amber-500" />
+                    <span>Extra / Avulso</span>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* MOBILE SELECTED-DAY AGENDA PANEL (High readability right below calendar grid!) */}
+          <div className="sm:hidden bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3.5 space-y-3" id="mobile-selected-day-panel">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[#3d7a68] capitalize">
+                  {selectedDayKey === todayStr ? 'Hoje' : currentDate.toLocaleDateString('pt-BR', { weekday: 'long' })}
+                </p>
+                <h3 className="font-display text-sm font-extrabold text-slate-900">
+                  {currentDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {selectedDayShifts.length > 0 && (
+                  <div className="text-right">
+                    <span className="font-mono text-xs font-black text-slate-900 tabular-nums block">
+                      {formatVal(selectedDayTotalValue)}
+                    </span>
+                    {selectedDayTotalHours > 0 && (
+                      <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                        {selectedDayTotalHours}h no dia
+                      </span>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onAddManualShiftTrigger(undefined, selectedDayKey)}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#3d7a68] font-bold text-xs transition cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Plantão</span>
+                </button>
+              </div>
+            </div>
+
+            {selectedDayShifts.length === 0 && selectedDayEvents.length === 0 ? (
+              <p className="text-xs text-slate-500 py-3 text-center">
+                Nenhum plantão marcado para este dia. Toque em <strong>+ Plantão</strong> para lançar.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {selectedDayShifts.map((s) => {
+                  const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
+                  return (
+                    <div
+                      key={s.id}
+                      onClick={() => openShiftDetail(s)}
+                      className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/40 active:bg-slate-100/70 flex items-center justify-between gap-2.5 cursor-pointer transition"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className={`w-2.5 h-8 rounded-full shrink-0 ${dtColor.badge}`} />
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-extrabold text-xs text-slate-900 truncate">
+                            {s.title || s.dutyTypeName}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {s.dutyTypeName} · {s.displayAmount || `${s.hours}h`}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-right">
+                          <span className="font-mono font-black text-xs text-slate-900 tabular-nums block">
+                            {formatVal(s.value)}
+                          </span>
+                          <span className={`text-[10px] font-bold inline-flex items-center gap-0.5 ${s.received ? 'text-emerald-700' : 'text-amber-700'}`}>
+                            {s.received ? (
+                              <>
+                                <CheckCircle2 className="w-2.5 h-2.5" /> Recebido
+                              </>
+                            ) : (
+                              'Pendente'
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {!onlyShifts &&
+                  selectedDayEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      onClick={() => {
+                        setSelectedEvent(ev);
+                        setSelectedShift(null);
+                      }}
+                      className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">{ev.summary || '(Sem título)'}</span>
+                      <span className="text-[11px] font-bold text-[#3d7a68] shrink-0">Vincular</span>
+                    </div>
+                  ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -554,14 +813,14 @@ export default function CalendarView({
       {/* VIEW RENDER: WEEK VIEW */}
       {viewMode === 'week' && (
         <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
-          <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <span className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Visão Semanal</span>
-            <span className="text-xs font-bold text-[#3d7a68] bg-[#e7f1ee] px-2.5 py-0.5 rounded-full">
+          <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+            <span className="text-xs font-extrabold text-slate-700">Visão Semanal</span>
+            <span className="text-xs font-bold text-[#3d7a68] tabular-nums">
               {totalHoursWeek}h na semana
             </span>
           </div>
           <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 divide-x divide-slate-100 min-w-[640px]">
+            <div className="grid grid-cols-7 divide-x divide-slate-100 min-w-[680px]">
               {Array.from({ length: 7 }).map((_, i) => {
                 const d = new Date(currentDate);
                 const dayIdx = currentDate.getDay();
@@ -571,23 +830,26 @@ export default function CalendarView({
                 const dayStr = String(d.getDate()).padStart(2, '0');
                 const dateKey = `${d.getFullYear()}-${mStr}-${dayStr}`;
                 const isToday = dateKey === todayStr;
+                const isWknd = d.getDay() === 0 || d.getDay() === 6;
 
                 const dayShifts = shiftsByDate[dateKey] || [];
                 const dayEvents = eventsByDate[dateKey] || [];
-                const dayTotalHours = dayShifts.reduce((acc, s) => acc + (s.hours || 0), 0);
+                const dayTotalHours = Math.round(dayShifts.reduce((acc, s) => acc + (s.hours || 0), 0) * 10) / 10;
                 const dayTotalValue = dayShifts.reduce((acc, s) => acc + (s.value || 0), 0);
 
                 return (
-                  <div key={dateKey} className="min-h-[320px] flex flex-col bg-white">
+                  <div key={dateKey} className={`min-h-[300px] flex flex-col ${isWknd ? 'bg-slate-50/40' : 'bg-white'}`}>
                     <div
-                      className={`p-2 text-center border-b border-slate-100 ${
-                        isToday ? 'bg-emerald-50/60' : 'bg-slate-50/50'
+                      className={`p-2.5 text-center border-b border-slate-100 ${
+                        isToday ? 'bg-emerald-50/70' : 'bg-slate-50/50'
                       }`}
                     >
-                      <p className="text-[11px] font-bold text-slate-500">{weekDayLabels[i]}</p>
+                      <p className={`text-[11px] font-bold ${isWknd ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {weekDayLabels[i]}
+                      </p>
                       <p
-                        className={`text-sm font-extrabold mx-auto mt-0.5 w-7 h-7 flex items-center justify-center rounded-full ${
-                          isToday ? 'bg-[#3d7a68] text-white' : 'text-slate-800'
+                        className={`text-sm font-extrabold mx-auto mt-0.5 w-7 h-7 flex items-center justify-center rounded-full tabular-nums ${
+                          isToday ? 'bg-[#3d7a68] text-white shadow-2xs' : 'text-slate-800'
                         }`}
                       >
                         {d.getDate()}
@@ -599,40 +861,45 @@ export default function CalendarView({
                       )}
                     </div>
 
-                    <div className="p-1.5 space-y-1.5 flex-1 overflow-y-auto">
+                    <div className="p-2 space-y-1.5 flex-1">
                       {dayShifts.map((s) => {
                         const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
                         return (
-                          <div
+                          <button
                             key={s.id}
+                            type="button"
                             onClick={() => openShiftDetail(s)}
-                            className={`p-2 rounded-xl border text-xs space-y-1 cursor-pointer transition hover:shadow-xs ${
-                              s.received
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                                : `${dtColor.bg}`
-                            }`}
+                            className={`w-full text-left p-2 rounded-xl border text-xs space-y-1 cursor-pointer transition hover:shadow-xs ${dtColor.bg}`}
                           >
-                            <div className="font-extrabold leading-snug">{s.title || s.dutyTypeName}</div>
+                            <div className="flex items-start justify-between gap-1">
+                              <span className="font-extrabold leading-snug line-clamp-2">{s.title || s.dutyTypeName}</span>
+                              {s.received ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                              ) : (
+                                <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                              )}
+                            </div>
                             <div className="text-[11px] opacity-85 flex items-center justify-between gap-1">
                               <span>{s.displayAmount || `${s.hours}h`}</span>
                               <span className="font-mono font-bold tabular-nums">{formatVal(s.value)}</span>
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
 
                       {!onlyShifts &&
                         dayEvents.map((ev) => (
-                          <div
+                          <button
                             key={ev.id}
+                            type="button"
                             onClick={() => {
                               setSelectedEvent(ev);
                               setSelectedShift(null);
                             }}
-                            className="p-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-medium cursor-pointer hover:bg-slate-200 transition"
+                            className="w-full text-left p-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-medium cursor-pointer hover:bg-slate-200 transition"
                           >
                             {ev.summary}
-                          </div>
+                          </button>
                         ))}
                     </div>
                   </div>
@@ -650,7 +917,7 @@ export default function CalendarView({
             <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900 capitalize">
               {currentDate.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
             </h3>
-            <span className="text-xs font-bold text-[#3d7a68] bg-[#e7f1ee] px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-bold text-[#3d7a68] tabular-nums">
               {totalHoursDay}h no dia
             </span>
           </div>
@@ -661,9 +928,17 @@ export default function CalendarView({
 
             if (dayShifts.length === 0 && dayEvents.length === 0) {
               return (
-                <div className="text-center py-10 text-slate-400 space-y-2">
+                <div className="text-center py-10 text-slate-400 space-y-3">
                   <CalendarIcon className="w-9 h-9 mx-auto opacity-40" />
                   <p className="text-xs font-semibold text-slate-500">Nenhum plantão agendado para este dia.</p>
+                  <button
+                    type="button"
+                    onClick={() => onAddManualShiftTrigger(undefined, selectedDayKey)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3d7a68] hover:bg-[#326556] text-white text-xs font-bold transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Adicionar neste dia</span>
+                  </button>
                 </div>
               );
             }
@@ -676,18 +951,16 @@ export default function CalendarView({
                     <div
                       key={s.id}
                       onClick={() => openShiftDetail(s)}
-                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition hover:shadow-xs ${
-                        s.received ? 'bg-emerald-50/70 border-emerald-200' : `${dtColor.bg}`
-                      }`}
+                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition hover:shadow-xs ${dtColor.bg}`}
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${dtColor.badge}`} />
+                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dtColor.badge}`} />
                           <h4 className="font-extrabold text-sm text-slate-900 truncate">{s.title || s.dutyTypeName}</h4>
                         </div>
-                        <p className="text-xs text-slate-600 flex items-center gap-2">
+                        <p className="text-xs text-slate-600 flex items-center gap-2 pl-4">
                           <span>{s.displayAmount || `${s.hours}h`}</span>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span className="truncate">{s.dutyTypeName}</span>
                         </p>
                       </div>
@@ -702,7 +975,7 @@ export default function CalendarView({
                             e.stopPropagation();
                             onToggleReceived(s.id);
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer border ${
                             s.received
                               ? 'bg-emerald-600 text-white border-emerald-600'
                               : 'bg-white text-slate-700 border-slate-200 hover:border-[#3d7a68]'
@@ -726,7 +999,7 @@ export default function CalendarView({
                       className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-200 transition flex items-center justify-between gap-2"
                     >
                       <span className="truncate">{ev.summary || '(Sem título)'}</span>
-                      <span className="text-[10px] font-bold text-[#3d7a68] shrink-0">Vincular local</span>
+                      <span className="text-[11px] font-bold text-[#3d7a68] shrink-0">Vincular local</span>
                     </div>
                   ))}
               </div>
@@ -758,7 +1031,7 @@ export default function CalendarView({
                         <span className="text-[9px] font-bold text-slate-500 uppercase block leading-none">
                           {new Date(s.startDate + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' })}
                         </span>
-                        <span className="text-sm font-black text-slate-800 block mt-0.5">
+                        <span className="text-sm font-black text-slate-800 block mt-0.5 tabular-nums">
                           {s.startDate.split('-')[2]}
                         </span>
                       </div>
@@ -767,7 +1040,7 @@ export default function CalendarView({
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dtColor.badge}`} />
                           <h4 className="font-bold text-xs sm:text-sm text-slate-900 truncate">{s.title || s.dutyTypeName}</h4>
                         </div>
-                        <p className="text-[11px] text-slate-500 truncate">
+                        <p className="text-[11px] text-slate-500 truncate pl-3.5">
                           {s.dutyTypeName} · {s.displayAmount || `${s.hours}h`}
                         </p>
                       </div>
@@ -783,9 +1056,9 @@ export default function CalendarView({
                           e.stopPropagation();
                           onToggleReceived(s.id);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                           s.received
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                             : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                         }`}
                       >
@@ -803,7 +1076,7 @@ export default function CalendarView({
       {/* SINGLE FLOATING + BUTTON FOR HOME */}
       <button
         type="button"
-        onClick={() => onAddManualShiftTrigger(undefined, viewMode === 'day' ? selectedDayKey : undefined)}
+        onClick={() => onAddManualShiftTrigger(undefined, viewMode === 'day' || viewMode === 'month' ? selectedDayKey : undefined)}
         aria-label="Adicionar plantão"
         title="Adicionar plantão"
         id="home-fab-add-shift"
