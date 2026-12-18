@@ -1917,8 +1917,8 @@ export default function App() {
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                   }`}
                 >
-                  <Home className="w-4 h-4" />
-                  <span>Home · Agenda</span>
+                  <Calendar className="w-4 h-4" />
+                  <span>Agenda</span>
                 </button>
 
                 <button
@@ -1931,7 +1931,7 @@ export default function App() {
                   }`}
                 >
                   <ClipboardList className="w-4 h-4" />
-                  <span>Plantões</span>
+                  <span>Pagamentos</span>
                 </button>
 
                 <button
@@ -1970,7 +1970,7 @@ export default function App() {
                   }`}
                 >
                   <TrendingUp className="w-4 h-4" />
-                  <span>Investimentos</span>
+                  <span>Finanças</span>
                 </button>
               </div>
 
@@ -2052,6 +2052,9 @@ export default function App() {
               {activeTab === 'investimentos' && (
                 <Investments
                   config={config}
+                  shifts={allEvaluatedShifts}
+                  gastos={gastos}
+                  months={monthsList}
                   selectedMonth={selectedMonth}
                   suggestedInvest={
                     (() => {
@@ -2088,9 +2091,9 @@ export default function App() {
                     {activeTab === 'home' && (
                       <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
                     )}
-                    <Home className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
+                    <Calendar className="w-5 h-5" strokeWidth={activeTab === 'home' ? 2.4 : 1.8} />
                     <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'home' ? 'font-extrabold' : 'font-medium'}`}>
-                      Home
+                      Agenda
                     </span>
                   </button>
 
@@ -2106,7 +2109,7 @@ export default function App() {
                     )}
                     <ClipboardList className="w-5 h-5" strokeWidth={activeTab === 'historico' ? 2.4 : 1.8} />
                     <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'historico' ? 'font-extrabold' : 'font-medium'}`}>
-                      Plantões
+                      Pagamentos
                     </span>
                   </button>
 
@@ -2155,7 +2158,7 @@ export default function App() {
                     )}
                     <TrendingUp className="w-5 h-5" strokeWidth={activeTab === 'investimentos' ? 2.4 : 1.8} />
                     <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'investimentos' ? 'font-extrabold' : 'font-medium'}`}>
-                      Investir
+                      Finanças
                     </span>
                   </button>
                 </div>

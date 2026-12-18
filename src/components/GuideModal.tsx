@@ -84,11 +84,11 @@ export default function GuideModal({
                   <>
                     <p>Clique em <strong>Sincronizar</strong> no topo para importar os eventos da sua agenda.</p>
                     <p>Todo evento com uma palavra-chave cadastrada vira plantão automaticamente.</p>
-                    <p>Para coberturas ou ganhos avulsos, toque no botão <strong>+</strong> na aba <strong>Home</strong>.</p>
+                    <p>Para coberturas ou ganhos avulsos, toque no botão <strong>+</strong> na aba <strong>Agenda</strong>.</p>
                   </>
                 ) : (
                   <>
-                    <p>Toque no botão flutuante <strong>+</strong> na aba <strong>Home</strong> para registrar seus plantões.</p>
+                    <p>Toque no botão flutuante <strong>+</strong> na aba <strong>Agenda</strong> para registrar seus plantões.</p>
                     <p>O valor é calculado automaticamente conforme as regras do local selecionado.</p>
                     <p>Para ganhos avulsos fora das regras, escolha <strong>Plantão Extra</strong> ao adicionar.</p>
                   </>
@@ -101,7 +101,7 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Plantões</strong>, veja a listagem agrupada por local, valores e regras.</p>
+                <p>Na aba <strong>Pagamentos</strong>, veja a listagem agrupada por local, valores e regras.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
                 <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
               </div>
@@ -109,12 +109,12 @@ export default function GuideModal({
 
             <div className="rounded-xl border border-slate-200/80 p-4 space-y-2 bg-slate-50/40">
               <h3 className="font-display text-sm font-extrabold text-slate-900">
-                04. Acompanhe Estatísticas e Investimentos
+                04. Acompanhe Estatísticas e Finanças
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Estatísticas</strong>, visualize tendências, saldo real e distribuição de horas por local.</p>
-                <p>Na aba <strong>Investir</strong>, registre seus aportes mensais e acompanhe suas metas.</p>
-                <p>Use o botão de <strong>olho</strong> no topo para ocultar seus valores financeiros quando estiver em público.</p>
+                <p>Em <strong>Agenda</strong>, veja suas horas trabalhadas e a distribuição por local logo abaixo do calendário.</p>
+                <p>Na aba <strong>Estatísticas</strong>, acompanhe o resumo mensal de renda, gastos e saldo real.</p>
+                <p>Na aba <strong>Finanças</strong>, veja a tendência financeira, registre aportes e acompanhe suas metas.</p>
               </div>
             </div>
           </div>

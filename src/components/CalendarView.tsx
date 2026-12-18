@@ -15,8 +15,26 @@ import {
   Check,
   SlidersHorizontal,
 } from 'lucide-react';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  ResponsiveContainer,
+  Tooltip as ChartTooltip,
+} from 'recharts';
 import { Shift, CalendarEvent, DutyType, Override, GoogleCalendarInfo } from '@/src/types';
 import { fmtBRL } from '@/src/lib/calculationsHelper';
+
+const PIE_COLORS = [
+  '#3d7a68',
+  '#4f46e5',
+  '#f59e0b',
+  '#ef4444',
+  '#06b6d4',
+  '#8b5cf6',
+  '#ec4899',
+  '#10b981',
+];
 
 interface CalendarViewProps {
   shifts: Shift[];
@@ -97,6 +115,7 @@ export default function CalendarView({
   const [calEditError, setCalEditError] = useState<string | null>(null);
   const [editShiftScope, setEditShiftScope] = useState<'single' | 'this_month' | 'from_month' | 'all'>('single');
   const [editShiftEffectiveMonth, setEditShiftEffectiveMonth] = useState<string>('');
+  const [hoursScope, setHoursScope] = useState<'month' | 'all'>('month');
 
   const isMondayStart = weekStartDay === 'monday';
   const weekDayLabels = isMondayStart
@@ -358,17 +377,49 @@ export default function CalendarView({
     return { list, hasExtra };
   }, [agendaMonthShifts, dutyTypes]);
 
+  const activeAllShifts = useMemo(() => activeShifts.filter((s) => !s.ignored), [activeShifts]);
+  const uniqueMonthsCount = Math.max(1, new Set(activeAllShifts.map((s) => s.startDate.slice(0, 7))).size);
+  const totalHoursAllShifts = activeAllShifts.reduce((acc, s) => acc + (s.hours || 0), 0);
+  const monthlyAvgHours = Math.round((totalHoursAllShifts / uniqueMonthsCount) * 10) / 10;
+  const weeklyAvgHours = Math.round((monthlyAvgHours / 4.33) * 10) / 10;
+
+  const hoursScopeShifts = useMemo(() => {
+    if (hoursScope === 'month') {
+      return activeAllShifts.filter((s) => s.startDate.startsWith(currentMonthKey));
+    }
+    return activeAllShifts;
+  }, [activeAllShifts, hoursScope, currentMonthKey]);
+
+  const totalScopeHours = Math.round(hoursScopeShifts.reduce((acc, s) => acc + (s.hours || 0), 0) * 10) / 10;
+
+  const hoursPieData = useMemo(() => {
+    const map: Record<string, number> = {};
+    hoursScopeShifts.forEach((s) => {
+      const dt = dutyTypes.find((d) => d.id === s.dutyTypeId);
+      const name = dt ? dt.name : (s.title || 'Outros');
+      map[name] = (map[name] || 0) + (s.hours || 0);
+    });
+    return Object.entries(map)
+      .map(([name, hours]) => ({
+        name,
+        value: Math.round(hours * 10) / 10,
+        percentage: totalScopeHours > 0 ? Math.round((hours / totalScopeHours) * 1000) / 10 : 0,
+      }))
+      .filter((item) => item.value > 0)
+      .sort((a, b) => b.value - a.value);
+  }, [hoursScopeShifts, dutyTypes, totalScopeHours]);
+
   const todayDate = new Date();
   const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
 
   return (
-    <div className="space-y-3.5" id="google-calendar-applet-view">
-      {/* Compact, Breathable Agenda Toolbar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="space-y-2.5" id="google-calendar-applet-view">
+      {/* Compact Agenda Toolbar */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-2.5 sm:p-3 space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           {/* Date Navigation */}
-          <div className="flex items-center justify-between sm:justify-start gap-2.5">
-            <h2 className="font-display text-base sm:text-xl font-extrabold text-slate-900 tracking-tight capitalize">
+          <div className="flex items-center justify-between sm:justify-start gap-2">
+            <h2 className="font-display text-sm sm:text-lg font-extrabold text-slate-900 tracking-tight capitalize">
               {headerTitle}
             </h2>
 
@@ -442,8 +493,8 @@ export default function CalendarView({
           </div>
         </div>
 
-        {/* Streamlined Search, Filter & Quick Summary Row */}
-        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 text-xs">
+        {/* Streamlined Search, Filter & Worked Hours Summary Row */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
           <div className="relative flex-1 min-w-[135px] sm:max-w-[230px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -516,16 +567,10 @@ export default function CalendarView({
             );
           })()}
 
-          <div className="hidden lg:flex items-center gap-2 text-[11px] font-semibold text-slate-500 ml-1 tabular-nums">
-            <span>{monthStats.count} plantões no mês</span>
-            {monthStats.totalHours > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{monthStats.totalHours}h</span>
-              </>
-            )}
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 ml-0.5 tabular-nums">
+            <span>{monthStats.count} {monthStats.count === 1 ? 'plantão' : 'plantões'}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-bold text-[#3d7a68]">{formatVal(monthStats.totalVal)}</span>
+            <span className="font-bold text-[#3d7a68]">{monthStats.totalHours}h trabalhadas</span>
           </div>
 
           {isCalendarMode && (
@@ -544,10 +589,10 @@ export default function CalendarView({
 
       {/* VIEW RENDER: MONTH VIEW */}
       {viewMode === 'month' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
             {/* Clean Weekday Header */}
-            <div className="grid grid-cols-7 border-b border-slate-200/70 bg-slate-50/70 text-center font-bold text-[11px] py-2.5">
+            <div className="grid grid-cols-7 border-b border-slate-200/70 bg-slate-50/70 text-center font-bold text-[10px] sm:text-[11px] py-1.5">
               {weekDayLabels.map((lbl) => {
                 const isWknd = lbl === 'Dom' || lbl === 'Sáb';
                 return (
@@ -571,7 +616,7 @@ export default function CalendarView({
                     key={dayObj.dateStr}
                     type="button"
                     onClick={() => setCurrentDate(dayObj.dateObj)}
-                    className={`min-h-[56px] p-1.5 flex flex-col items-center justify-between transition cursor-pointer ${
+                    className={`min-h-[46px] p-1 flex flex-col items-center justify-between transition cursor-pointer ${
                       isSelected
                         ? 'bg-emerald-50/85 ring-1 ring-inset ring-[#3d7a68]/40'
                         : !dayObj.isCurrentMonth
@@ -641,7 +686,7 @@ export default function CalendarView({
                         onAddManualShiftTrigger(undefined, dayObj.dateStr);
                       }
                     }}
-                    className={`group min-h-[116px] p-2 flex flex-col transition ${
+                    className={`group min-h-[84px] p-1.5 flex flex-col transition ${
                       !dayObj.isCurrentMonth
                         ? 'bg-slate-50/60 opacity-45'
                         : isSelected
@@ -651,9 +696,9 @@ export default function CalendarView({
                         : 'bg-white hover:bg-slate-50/60'
                     } ${dayShifts.length === 0 && dayEvents.length === 0 && dayObj.isCurrentMonth ? 'cursor-pointer' : ''}`}
                   >
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center justify-between mb-1">
                       <span
-                        className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full tabular-nums ${
+                        className={`text-[11px] font-bold w-5 h-5 flex items-center justify-center rounded-full tabular-nums ${
                           isToday
                             ? 'bg-[#3d7a68] text-white shadow-2xs font-black'
                             : isSelected
@@ -665,17 +710,17 @@ export default function CalendarView({
                       </span>
 
                       {dayShifts.length > 0 && dayTotalHours > 0 ? (
-                        <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                        <span className="text-[9.5px] font-bold text-slate-400 tabular-nums">
                           {dayTotalHours}h
                         </span>
                       ) : dayObj.isCurrentMonth && dayShifts.length === 0 && dayEvents.length === 0 ? (
-                        <span className="opacity-0 group-hover:opacity-100 text-[10px] font-bold text-[#3d7a68] transition">
+                        <span className="opacity-0 group-hover:opacity-100 text-[9.5px] font-bold text-[#3d7a68] transition">
                           + Plantão
                         </span>
                       ) : null}
                     </div>
 
-                    <div className="space-y-1 flex-1">
+                    <div className="space-y-0.5 flex-1">
                       {visibleShifts.map((s) => {
                         const dtColor = dutyTypeColorMap[s.dutyTypeId] || DUTY_COLORS[0];
                         const timeStr = s.displayAmount || `${s.hours}h`;
@@ -688,22 +733,14 @@ export default function CalendarView({
                               e.stopPropagation();
                               openShiftDetail(s);
                             }}
-                            className="w-full text-left px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50/90 border border-slate-200/80 hover:border-slate-300 text-[11px] leading-snug cursor-pointer transition active:scale-[0.99]"
+                            className="w-full text-left px-1.5 py-1 rounded-md bg-white hover:bg-slate-50/90 border border-slate-200/80 hover:border-slate-300 text-[10.5px] leading-tight cursor-pointer transition active:scale-[0.99]"
                           >
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dtColor.badge}`} />
-                              <span className="font-semibold text-slate-800 truncate">{s.title || s.dutyTypeName}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-1 mt-0.5 text-[10px] pl-3">
-                              <span className="text-slate-400 truncate tabular-nums">{timeStr}</span>
-                              <span
-                                className={`font-display font-bold tabular-nums shrink-0 ${
-                                  s.received ? 'text-[#3d7a68]' : 'text-slate-700'
-                                }`}
-                              >
-                                {formatVal(s.value)}
+                            <div className="flex items-center justify-between gap-1 min-w-0">
+                              <span className="flex items-center gap-1 min-w-0">
+                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dtColor.badge}`} />
+                                <span className="font-semibold text-slate-800 truncate">{s.title || s.dutyTypeName}</span>
                               </span>
+                              <span className="text-[9.5px] text-slate-400 shrink-0 tabular-nums">{timeStr}</span>
                             </div>
                           </button>
                         );
@@ -746,7 +783,7 @@ export default function CalendarView({
 
             {/* Subtle Location Color Legend */}
             {(activeLegendDutyTypes.list.length > 0 || activeLegendDutyTypes.hasExtra) && (
-              <div className="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+              <div className="px-3 py-1.5 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-600">
                 {activeLegendDutyTypes.list.map((dt) => {
                   const c = dutyTypeColorMap[dt.id] || DUTY_COLORS[0];
                   return (
@@ -885,20 +922,19 @@ export default function CalendarView({
                 const dayShifts = shiftsByDate[dateKey] || [];
                 const dayEvents = eventsByDate[dateKey] || [];
                 const dayTotalHours = Math.round(dayShifts.reduce((acc, s) => acc + (s.hours || 0), 0) * 10) / 10;
-                const dayTotalValue = dayShifts.reduce((acc, s) => acc + (s.value || 0), 0);
 
                 return (
-                  <div key={dateKey} className={`min-h-[300px] flex flex-col ${isWknd ? 'bg-slate-50/40' : 'bg-white'}`}>
+                  <div key={dateKey} className={`min-h-[210px] flex flex-col ${isWknd ? 'bg-slate-50/40' : 'bg-white'}`}>
                     <div
-                      className={`p-2.5 text-center border-b border-slate-100 ${
+                      className={`p-2 text-center border-b border-slate-100 ${
                         isToday ? 'bg-emerald-50/70' : 'bg-slate-50/50'
                       }`}
                     >
-                      <p className={`text-[11px] font-bold ${isWknd ? 'text-slate-400' : 'text-slate-500'}`}>
+                      <p className={`text-[10.5px] font-bold ${isWknd ? 'text-slate-400' : 'text-slate-500'}`}>
                         {weekDayLabels[i]}
                       </p>
                       <p
-                        className={`text-sm font-extrabold mx-auto mt-0.5 w-7 h-7 flex items-center justify-center rounded-full tabular-nums ${
+                        className={`text-xs font-extrabold mx-auto mt-0.5 w-6 h-6 flex items-center justify-center rounded-full tabular-nums ${
                           isToday ? 'bg-[#3d7a68] text-white shadow-2xs' : 'text-slate-800'
                         }`}
                       >
@@ -906,7 +942,7 @@ export default function CalendarView({
                       </p>
                       {dayShifts.length > 0 && (
                         <p className="text-[10px] font-extrabold text-[#3d7a68] mt-1 tabular-nums">
-                          {dayTotalHours}h · {formatVal(dayTotalValue)}
+                          {dayTotalHours}h
                         </p>
                       )}
                     </div>
@@ -1127,7 +1163,100 @@ export default function CalendarView({
         </div>
       )}
 
-      {/* SINGLE FLOATING + BUTTON FOR HOME */}
+      {/* Média de Horas & Distribuição por Local */}
+      <section className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3" id="hours-trends-analytics-section">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#3d7a68]" />
+            <h2 className="font-display text-sm font-extrabold text-slate-900">
+              Média de Horas & Distribuição por Local
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/60">
+            <button
+              type="button"
+              onClick={() => setHoursScope('month')}
+              className={`px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                hoursScope === 'month' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Mês Selecionado
+            </button>
+            <button
+              type="button"
+              onClick={() => setHoursScope('all')}
+              className={`px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                hoursScope === 'all' ? 'bg-white text-[#3d7a68] shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Histórico Geral
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div>
+            <span className="text-[9px] font-bold text-slate-400 uppercase block">Média Mensal</span>
+            <span className="font-display text-xs sm:text-sm font-extrabold text-[#3d7a68] tabular-nums">{monthlyAvgHours}h / mês</span>
+          </div>
+          <div>
+            <span className="text-[9px] font-bold text-slate-400 uppercase block">Média Semanal</span>
+            <span className="font-display text-xs sm:text-sm font-extrabold text-indigo-600 tabular-nums">{weeklyAvgHours}h / sem</span>
+          </div>
+          <div>
+            <span className="text-[9px] font-bold text-slate-400 uppercase block">Total ({hoursScope === 'month' ? 'Mês' : 'Geral'})</span>
+            <span className="font-display text-xs sm:text-sm font-extrabold text-slate-800 tabular-nums">{totalScopeHours}h</span>
+          </div>
+          <div>
+            <span className="text-[9px] font-bold text-slate-400 uppercase block">Locais Ativos</span>
+            <span className="font-display text-xs sm:text-sm font-extrabold text-amber-600 tabular-nums">{hoursPieData.length} {hoursPieData.length === 1 ? 'local' : 'locais'}</span>
+          </div>
+        </div>
+
+        {hoursPieData.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+            <div className="h-[175px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={hoursPieData} cx="50%" cy="50%" innerRadius={34} outerRadius={62} paddingAngle={3} dataKey="value">
+                    {hoursPieData.map((_, idx) => (
+                      <Cell key={`hr-cell-${idx}`} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <ChartTooltip
+                    formatter={(val: number, _: string, props: any) => [`${val}h (${props.payload.percentage}%)`, props.payload.name]}
+                    contentStyle={{ borderRadius: '8px', fontSize: '11px' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="max-h-[175px] overflow-y-auto divide-y divide-slate-100 pr-1">
+              {hoursPieData.map((item, idx) => (
+                <div key={item.name} className="flex items-center justify-between py-2 px-1 text-xs">
+                  <div className="flex items-center gap-2 truncate">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }} />
+                    <span className="font-bold text-slate-800 truncate">{item.name}</span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                    <span className="font-display font-bold text-slate-700">{item.value}h</span>
+                    <span className="font-display font-extrabold text-[#3d7a68] w-11 text-right">
+                      {item.percentage}%
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="py-6 text-center text-xs text-slate-400 bg-slate-50/50 rounded-xl border border-slate-100">
+            Nenhum plantão com horas registradas no período.
+          </div>
+        )}
+      </section>
+
+      {/* SINGLE FLOATING + BUTTON FOR AGENDA */}
       <button
         type="button"
         onClick={() => onAddManualShiftTrigger(undefined, viewMode === 'day' || viewMode === 'month' ? selectedDayKey : undefined)}
