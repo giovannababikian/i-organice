@@ -242,9 +242,8 @@ export default function GastosView({
 
   return (
     <div className="space-y-4" id="gastos-view">
-      {/* Top Bar: Month Selector + Highlighted Total & Paid Progress + Horizontal Sub-tabs */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 space-y-3">
-        {/* Month Nav */}
+      {/* Top Month Navigation (aligned with Pagamentos) */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -276,61 +275,69 @@ export default function GastosView({
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+      </div>
 
-        {/* Highlighted Month Total & Paid Progress Bar */}
-        <div className="pt-3 border-t border-slate-100 space-y-2" id="gastos-total-progress">
+      {/* Minimalist Monthly Summary (mirrors Pagamentos Resumo card) */}
+      <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="gastos-total-progress">
+        <div className="px-4 py-2.5 border-b border-slate-100 flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-xs sm:text-sm font-extrabold text-slate-900">
+            Resumo de {labelForMonth(selectedMonth)}
+          </h2>
+          <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+            Pago:{' '}
+            <strong className="font-display text-[#3d7a68] font-bold">
+              {isPrivacyActive ? '••%' : `${paidRatio}%`}
+            </strong>
+          </span>
+        </div>
+
+        <div className="px-4 py-3 space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total</span>
+            <p className="font-display text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">
               {fmtBRL(totalExpenses)}
             </p>
-            <span className="font-display text-xs sm:text-sm font-extrabold text-[#3d7a68] tabular-nums">
-              {isPrivacyActive ? '••%' : `${paidRatio}%`} pago
-            </span>
           </div>
-          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div
               className="h-full bg-[#3d7a68] rounded-full transition-all duration-300"
               style={{ width: `${paidRatio}%` }}
             />
           </div>
         </div>
+      </section>
 
-        {/* Horizontal Sub-tabs: Gastos Fixos | Gastos Variáveis */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
-          <button
-            type="button"
-            onClick={() => setSubTab('fixos')}
-            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-              subTab === 'fixos'
-                ? 'bg-white text-[#3d7a68] shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Repeat className="w-3.5 h-3.5" />
-            <span>Gastos Fixos ({fixedExpenses.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('variaveis')}
-            className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-              subTab === 'variaveis'
-                ? 'bg-white text-[#3d7a68] shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Gastos Variáveis ({variableExpenses.length})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Expense List for Active Tab */}
+      {/* Expense List Card (mirrors Pagamentos listagem card) */}
       <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="gastos-list-section">
-        <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-          <span className="text-xs font-extrabold text-slate-700">
-            {subTab === 'fixos' ? 'Despesas Fixas / Recorrentes' : 'Despesas Variáveis / Pontuais'}
-          </span>
-          <span className="font-display text-xs sm:text-sm font-extrabold text-rose-600 tabular-nums">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="grid grid-cols-2 sm:inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setSubTab('fixos')}
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                subTab === 'fixos'
+                  ? 'bg-white text-[#3d7a68] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Repeat className="w-3.5 h-3.5" />
+              <span>Fixos ({fixedExpenses.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('variaveis')}
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                subTab === 'variaveis'
+                  ? 'bg-white text-[#3d7a68] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>Variáveis ({variableExpenses.length})</span>
+            </button>
+          </div>
+
+          <span className="font-display text-xs sm:text-sm font-bold text-slate-700 tabular-nums text-right">
             {fmtBRL(subTab === 'fixos' ? fixedTotal : variableTotal)}
           </span>
         </div>

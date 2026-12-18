@@ -101,7 +101,7 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Pagamentos</strong>, acompanhe renda bruta, renda real, saldo bruto, saldo real e a listagem por local.</p>
+                <p>Na aba <strong>Pagamentos</strong>, acompanhe renda bruta, renda real, saldo real, sugestão para investir e a listagem por local.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
                 <p>Na aba <strong>Gastos</strong>, acompanhe o total do mês, o percentual pago e suas despesas fixas e variáveis.</p>
               </div>

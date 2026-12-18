@@ -154,9 +154,12 @@ export default function SettingsModal({
     setMigrationSuccess(null);
     setMigrationError(null);
     try {
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error('O arquivo de backup excede o limite de segurança de 10 MB.');
+      }
       const text = await file.text();
       const parsed = JSON.parse(text) as BackupPayload;
-      if (!parsed || typeof parsed !== 'object' || (!parsed.config && !Array.isArray(parsed.gastos) && !Array.isArray(parsed.manualShifts))) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || (!parsed.config && !Array.isArray(parsed.gastos) && !Array.isArray(parsed.manualShifts))) {
         throw new Error('Arquivo de backup inválido ou incompatível com o OrgaNice.');
       }
       const summary = await onImportBackup(parsed);

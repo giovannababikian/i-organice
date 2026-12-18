@@ -144,7 +144,8 @@ export const initAuth = (
 ) => {
   return onAuthStateChanged(auth, async (user: User | null) => {
     if (user) {
-      cachedAccessToken = localStorage.getItem(`google_token_${user.uid}`);
+      // Remove any legacy persisted OAuth token from localStorage; keep tokens in memory only
+      localStorage.removeItem(`google_token_${user.uid}`);
       if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
     } else {
       cachedAccessToken = null;
@@ -161,7 +162,7 @@ export const googleSignIn = async (): Promise<{ user: User; accessToken: string 
       throw new Error('Falha ao obter o token de acesso do Firebase Auth');
     }
     cachedAccessToken = credential.accessToken;
-    localStorage.setItem(`google_token_${result.user.uid}`, cachedAccessToken);
+    localStorage.removeItem(`google_token_${result.user.uid}`);
     return { user: result.user, accessToken: cachedAccessToken };
   } catch (error: any) {
     console.error('Sign in error:', error);
@@ -259,6 +260,11 @@ export const logout = async () => {
   await auth.signOut();
   if (currentUid) {
     localStorage.removeItem(`google_token_${currentUid}`);
+    localStorage.removeItem(`config_${currentUid}`);
+    localStorage.removeItem(`gastos_${currentUid}`);
+    localStorage.removeItem(`manualShifts_${currentUid}`);
+    localStorage.removeItem(`overrides_${currentUid}`);
+    localStorage.removeItem(`events_${currentUid}`);
   }
   cachedAccessToken = null;
 };
@@ -298,14 +304,9 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
     error: errMsg,
     authInfo: {
       userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
       emailVerified: auth.currentUser?.emailVerified,
       isAnonymous: auth.currentUser?.isAnonymous,
       tenantId: auth.currentUser?.tenantId,
-      providerInfo: auth.currentUser?.providerData?.map(p => ({
-        providerId: p.providerId,
-        email: p.email,
-      })) || []
     },
     operationType,
     path
@@ -322,6 +323,8 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
   console.warn('Firestore Operation issue (falling back to localStorage cache):', serialized);
 }
 
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function sanitizeForFirestore<T>(data: T): T {
   if (data === undefined) return null as any;
   if (data === null) return null as any;
@@ -331,7 +334,7 @@ function sanitizeForFirestore<T>(data: T): T {
   if (typeof data === 'object') {
     const res: any = {};
     for (const key in data) {
-      if (Object.prototype.hasOwnProperty.call(data, key)) {
+      if (Object.prototype.hasOwnProperty.call(data, key) && !UNSAFE_OBJECT_KEYS.has(key)) {
         const val = data[key];
         if (val !== undefined) {
           res[key] = sanitizeForFirestore(val);
@@ -809,6 +812,61 @@ export const sanitizeImportedOverride = (ov: any, eventIdKey: string, targetUser
   if (ov.budgetMonthKeyOverride !== undefined) result.budgetMonthKeyOverride = ov.budgetMonthKeyOverride ? String(ov.budgetMonthKeyOverride).slice(0, 20) : null;
   if (ov.budgetMonthKey !== undefined) result.budgetMonthKey = ov.budgetMonthKey ? String(ov.budgetMonthKey).slice(0, 20) : null;
   return result;
+};
+
+export const sanitizeImportedConfig = (raw: any): AppConfig | null => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const cleaned = sanitizeForFirestore(raw) as Partial<AppConfig>;
+  const clampNum = (v: unknown, min: number, max: number, fallback: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const dutyTypes = Array.isArray(cleaned.dutyTypes) ? cleaned.dutyTypes.slice(0, 100) : DEFAULT_CONFIG.dutyTypes;
+  const result: AppConfig = {
+    ...DEFAULT_CONFIG,
+    ...cleaned,
+    monthsBack: Math.round(clampNum(cleaned.monthsBack, 1, 60, DEFAULT_CONFIG.monthsBack)),
+    monthsFwd: Math.round(clampNum(cleaned.monthsFwd, 1, 36, DEFAULT_CONFIG.monthsFwd)),
+    dutyTypes,
+    hasSeenGuide: true,
+  };
+  if (cleaned.taxPercentage !== undefined) {
+    result.taxPercentage = clampNum(cleaned.taxPercentage, 0, 100, 12);
+  }
+  if (cleaned.investmentSuggestionPercentage !== undefined) {
+    result.investmentSuggestionPercentage = clampNum(cleaned.investmentSuggestionPercentage, 0, 100, 30);
+  }
+  if (Array.isArray(cleaned.expenseCategories)) {
+    result.expenseCategories = cleaned.expenseCategories.slice(0, 50).map((c) => String(c).slice(0, 100)).filter(Boolean);
+  }
+  if (Array.isArray(cleaned.selectedCalendarIds)) {
+    result.selectedCalendarIds = cleaned.selectedCalendarIds.slice(0, 100).map((id) => String(id).slice(0, 256)).filter(Boolean);
+  }
+  return result;
+};
+
+export const sanitizeImportedCalendarEvent = (ev: any): CalendarEvent | null => {
+  if (!ev || typeof ev !== 'object' || !ev.id) return null;
+  const id = String(ev.id).slice(0, 256);
+  if (!id || !ev.start || (!ev.start.dateTime && !ev.start.date)) return null;
+  return {
+    id,
+    summary: ev.summary ? String(ev.summary).slice(0, 500) : '',
+    description: ev.description ? String(ev.description).slice(0, 2000) : '',
+    location: ev.location ? String(ev.location).slice(0, 300) : '',
+    start: {
+      ...(ev.start.dateTime ? { dateTime: String(ev.start.dateTime).slice(0, 64) } : {}),
+      ...(ev.start.date ? { date: String(ev.start.date).slice(0, 32) } : {}),
+    },
+    end: ev.end && typeof ev.end === 'object'
+      ? {
+          ...(ev.end.dateTime ? { dateTime: String(ev.end.dateTime).slice(0, 64) } : {}),
+          ...(ev.end.date ? { date: String(ev.end.date).slice(0, 32) } : {}),
+        }
+      : {},
+    ...(ev.calendarId ? { calendarId: String(ev.calendarId).slice(0, 256) } : {}),
+    ...(ev.calendarSummary ? { calendarSummary: String(ev.calendarSummary).slice(0, 200) } : {}),
+  };
 };
 
 export const fetchLegacyProjectBackup = async (): Promise<BackupPayload> => {

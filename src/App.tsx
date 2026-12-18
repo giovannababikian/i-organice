@@ -30,6 +30,8 @@ import {
   sanitizeImportedGasto,
   sanitizeImportedManualShift,
   sanitizeImportedOverride,
+  sanitizeImportedConfig,
+  sanitizeImportedCalendarEvent,
   type BackupPayload,
 } from './lib/firebase';
 import { fetchCalendarEvents, resolveAvailableCalendars } from './lib/calendar';
@@ -241,9 +243,9 @@ export default function App() {
       }
       setLastSyncAt(new Date().toISOString());
 
-      // Sincronizar Google Calendar apenas quando autenticado via Google Agenda
+      // Sincronizar Google Calendar apenas quando autenticado via Google Agenda (token em memória)
       if (useGoogleCalendar) {
-        const activeToken = token || localStorage.getItem(`google_token_${uid}`);
+        const activeToken = token;
         if (activeToken) {
           setIsSyncing(true);
           try {
@@ -279,7 +281,6 @@ export default function App() {
             setLastSyncAt(new Date().toISOString());
           } catch (calErr: any) {
             console.log('Background calendar sync notification (using stored events):', calErr);
-            localStorage.removeItem(`google_token_${uid}`);
             if (auth.currentUser?.uid === uid) {
               setToken(null);
             }
@@ -431,7 +432,7 @@ export default function App() {
     setIsSyncing(true);
     setSyncError(null);
     try {
-      let activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
+      let activeToken = token;
       let syncResult: { events: CalendarEvent[]; calendars: GoogleCalendarInfo[] } | null = null;
 
       if (activeToken) {
@@ -444,7 +445,7 @@ export default function App() {
           );
         } catch (err: any) {
           activeToken = null;
-          localStorage.removeItem(`google_token_${user.uid}`);
+          setToken(null);
         }
       }
 
@@ -1298,9 +1299,12 @@ export default function App() {
 
   const handleExportCSV = () => {
     if (!config) return;
-    const csvEscape = (val: unknown): string => {
-      const str = String(val ?? '').replace(/"/g, '""');
-      return `"${str}"`;
+    const csvEscape = (val: unknown, isNumeric = false): string => {
+      let str = String(val ?? '');
+      if (!isNumeric && /^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
     };
     const monthShifts = allEvaluatedShifts.filter((s) => (s.budgetMonthKey || s.paymentMonthKey) === selectedMonth);
     let csv = '\uFEFF'; // UTF-8 BOM for Excel
@@ -1316,7 +1320,7 @@ export default function App() {
         csvEscape(s.startDate),
         csvEscape(`${typeName} - ${s.title}`),
         csvEscape(s.displayAmount),
-        csvEscape(s.value.toFixed(2)),
+        csvEscape(s.value.toFixed(2), true),
         csvEscape(incomeLabel),
       ].join(',') + '\n';
     });
@@ -1329,7 +1333,7 @@ export default function App() {
         csvEscape(g.paymentDate || `${selectedMonth}-01`),
         csvEscape(g.desc),
         csvEscape(''),
-        csvEscape((-g.amount).toFixed(2)),
+        csvEscape((-g.amount).toFixed(2), true),
         csvEscape(g.category || ''),
       ].join(',') + '\n';
     });
@@ -1375,12 +1379,11 @@ export default function App() {
 
     let hasConfig = false;
     if (payload.config && typeof payload.config === 'object') {
-      const mergedConfig: AppConfig = {
-        ...payload.config,
-        hasSeenGuide: true,
-      };
-      hasConfig = true;
-      await handleSaveConfig(mergedConfig);
+      const safeConfig = sanitizeImportedConfig(payload.config);
+      if (safeConfig) {
+        hasConfig = true;
+        await handleSaveConfig(safeConfig);
+      }
     }
 
     // Merge Gastos
@@ -1431,12 +1434,13 @@ export default function App() {
     // Merge Calendar Events if in Google Calendar mode
     if (isCalendarMode && Array.isArray(payload.calendarEvents) && payload.calendarEvents.length > 0) {
       const eventsMap = new Map<string, CalendarEvent>(rawEvents.map((ev) => [ev.id, ev]));
-      payload.calendarEvents.forEach((ev) => {
-        if (ev && ev.id) {
-          eventsMap.set(ev.id, ev);
+      payload.calendarEvents.slice(0, 5000).forEach((ev) => {
+        const cleanEv = sanitizeImportedCalendarEvent(ev);
+        if (cleanEv) {
+          eventsMap.set(cleanEv.id, cleanEv);
         }
       });
-      const mergedEvents = Array.from(eventsMap.values());
+      const mergedEvents = Array.from(eventsMap.values()).slice(0, 5000);
       setRawEvents(mergedEvents);
       await saveUserCalendarEventsBatch(user.uid, mergedEvents);
     }
@@ -1495,7 +1499,7 @@ export default function App() {
       });
     });
 
-    const activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
+    const activeToken = token;
     if (missingAnyEvents && activeToken && nextSelectedIds.length > 0) {
       await syncCalendarWithIds(nextSelectedIds, false, nextConfig);
     }
@@ -1507,7 +1511,7 @@ export default function App() {
     await handleSaveConfig(newConfig);
 
     if (!user || !isCalendarMode) return;
-    const activeToken = token || localStorage.getItem(`google_token_${user.uid}`);
+    const activeToken = token;
     if (!activeToken) return;
 
     const rangeChanged = prevMonthsBack !== newConfig.monthsBack || prevMonthsFwd !== newConfig.monthsFwd;

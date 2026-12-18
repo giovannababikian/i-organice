@@ -7,7 +7,8 @@ service cloud.firestore {
     }
 
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && (request.auth.token.firebase.sign_in_provider != 'google.com' || request.auth.token.email_verified == true);
     }
 
     function isOwner(userId) {
@@ -46,6 +47,12 @@ service cloud.firestore {
       return !(field in data) || data[field] == null || (data[field] is list && data[field].size() <= maxLen);
     }
 
+    function isOptionalStringList(data, field, maxLen, maxItemLen) {
+      return !(field in data) || data[field] == null
+        || (data[field] is list && data[field].size() <= maxLen
+          && (data[field].size() == 0 || (data[field][0] is string && data[field][0].size() <= maxItemLen)));
+    }
+
     function isValidUserDoc(data, userId) {
       return data.keys().hasOnly(['userId', 'config', 'calendarEvents'])
         && (!('userId' in data) || (data.userId is string && data.userId == userId))
@@ -69,8 +76,8 @@ service cloud.firestore {
         && isOptionalString(data, 'endMonth', 20)
         && isOptionalString(data, 'paymentDate', 30)
         && isOptionalBool(data, 'paid')
-        && isOptionalList(data, 'paidMonths', 240)
-        && isOptionalList(data, 'exceptMonths', 240);
+        && isOptionalStringList(data, 'paidMonths', 240, 20)
+        && isOptionalStringList(data, 'exceptMonths', 240, 20);
     }
 
     function isValidManualShift(data) {
@@ -125,8 +132,12 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && isValidId(userId) && isValidUserDoc(incoming(), userId);
-      allow update: if isOwner(userId) && isValidId(userId) && isValidUserDoc(incoming(), userId)
+      allow create: if isOwner(userId) && isValidId(userId)
+        && incoming().keys().hasAll(['userId'])
+        && isValidUserDoc(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserDoc(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'config', 'calendarEvents'])
         && (!('userId' in existing()) || incoming().userId == existing().userId);
       allow delete: if isOwner(userId) && isValidId(userId);
     }
@@ -137,6 +148,10 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(gastoId) && isValidGasto(incoming()) && incoming().id == gastoId;
       allow update: if isSignedIn() && isValidId(gastoId) && existing().userId == request.auth.uid
         && isValidGasto(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'desc', 'amount', 'category', 'type', 'startMonth', 'endMonth',
+          'paymentDate', 'paid', 'paidMonths', 'exceptMonths'
+        ])
         && incoming().userId == existing().userId
         && incoming().id == existing().id;
       allow delete: if isSignedIn() && isValidId(gastoId) && existing().userId == request.auth.uid;
@@ -148,6 +163,12 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(shiftId) && isValidManualShift(incoming()) && incoming().id == shiftId;
       allow update: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid
         && isValidManualShift(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dutyTypeId', 'customDutyTypeName', 'incomeType', 'date', 'startTime',
+          'hours', 'desc', 'quantity', 'isExtra', 'extraMode', 'unitLabel',
+          'unitValue', 'received', 'valueOverride', 'paymentDate',
+          'paymentMonthKey', 'budgetMonthKey'
+        ])
         && incoming().userId == existing().userId
         && incoming().id == existing().id;
       allow delete: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid;
@@ -159,6 +180,10 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidOverrideId(overrideId) && isValidOverride(incoming()) && incoming().id == overrideId;
       allow update: if isSignedIn() && isValidOverrideId(overrideId) && existing().userId == request.auth.uid
         && isValidOverride(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ignore', 'locationOverride', 'hoursOverride', 'valueOverride',
+          'hasValueOverride', 'received', 'budgetMonthKeyOverride', 'budgetMonthKey'
+        ])
         && incoming().userId == existing().userId
         && incoming().id == existing().id
         && incoming().eventId == existing().eventId;
