@@ -2000,6 +2000,7 @@ export default function App() {
               {activeTab === 'historico' && (
                 <HistoricoView
                   shifts={allEvaluatedShifts}
+                  gastos={gastos}
                   dutyTypes={config.dutyTypes}
                   rawEvents={visibleRawEvents}
                   months={monthsList}
@@ -2013,6 +2014,8 @@ export default function App() {
                   onIgnoreShift={handleIgnoreShift}
                   onAddManualShiftTrigger={handleOpenManualShiftModal}
                   onExportCSV={handleExportCSV}
+                  taxPercentage={config.taxPercentage}
+                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
                   isPrivacyActive={isPrivacyActive}
                   isCalendarMode={isCalendarMode}
                 />

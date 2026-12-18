@@ -101,7 +101,7 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Pagamentos</strong>, veja a listagem agrupada por local, valores e regras.</p>
+                <p>Na aba <strong>Pagamentos</strong>, acompanhe o resumo mensal, saldo, saldo real e a listagem por local.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
                 <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
               </div>
@@ -113,7 +113,7 @@ export default function GuideModal({
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
                 <p>Em <strong>Agenda</strong>, veja suas horas trabalhadas e a distribuição por local logo abaixo do calendário.</p>
-                <p>Na aba <strong>Estatísticas</strong>, acompanhe o resumo mensal de renda, gastos e saldo real.</p>
+                <p>Na aba <strong>Estatísticas</strong>, acompanhe médias, comprometimento e receita por local.</p>
                 <p>Na aba <strong>Finanças</strong>, veja a tendência financeira, registre aportes e acompanhe suas metas.</p>
               </div>
             </div>

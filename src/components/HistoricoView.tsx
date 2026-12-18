@@ -16,14 +16,21 @@ import {
 } from 'lucide-react';
 import {
   Shift,
+  Gasto,
   DutyType,
   CalendarEvent,
 } from '@/src/types';
-import { fmtBRL as originalFmtBRL } from '@/src/lib/calculationsHelper';
+import {
+  fmtBRL as originalFmtBRL,
+  getMonthlySummary,
+  getMonthlyExpenses,
+  isGastoPaid,
+} from '@/src/lib/calculationsHelper';
 import { matchDutyType } from '@/src/lib/calculations';
 
 interface HistoricoViewProps {
   shifts: Shift[];
+  gastos: Gasto[];
   dutyTypes: DutyType[];
   rawEvents: CalendarEvent[];
   months: string[];
@@ -49,6 +56,8 @@ interface HistoricoViewProps {
   onIgnoreShift: (id: string) => void;
   onAddManualShiftTrigger: (dutyTypeId?: string) => void;
   onExportCSV: () => void;
+  taxPercentage?: number;
+  investmentSuggestionPercentage?: number;
   isPrivacyActive?: boolean;
   isCalendarMode?: boolean;
 }
@@ -71,6 +80,7 @@ const formatToYYYYMMDD = (date: Date | string | null | undefined) => {
 
 export default function HistoricoView({
   shifts,
+  gastos,
   dutyTypes,
   rawEvents,
   months,
@@ -84,6 +94,8 @@ export default function HistoricoView({
   onIgnoreShift,
   onAddManualShiftTrigger,
   onExportCSV,
+  taxPercentage = 12,
+  investmentSuggestionPercentage = 30,
   isPrivacyActive = false,
   isCalendarMode = true,
 }: HistoricoViewProps) {
@@ -127,6 +139,28 @@ export default function HistoricoView({
     const idx = months.indexOf(selectedMonth);
     if (idx >= 0 && idx < months.length - 1) onMonthChange(months[idx + 1]);
   };
+
+  const {
+    totalIncome,
+    brutaIncome,
+    liquidaIncome,
+    rendaReal,
+    totalExpenses,
+    balance: balanceReal,
+    balanceSemImpostos,
+    suggestedInvest,
+  } = useMemo(
+    () => getMonthlySummary(shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage),
+    [shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage]
+  );
+
+  const currentExpenses = useMemo(() => getMonthlyExpenses(gastos, selectedMonth), [gastos, selectedMonth]);
+  const paidExpensesTotal = useMemo(
+    () => currentExpenses.filter((g) => isGastoPaid(g, selectedMonth)).reduce((sum, g) => sum + g.amount, 0),
+    [currentExpenses, selectedMonth]
+  );
+  const pendingExpensesTotal = totalExpenses - paidExpensesTotal;
+  const taxAmount = Math.max(0, totalIncome - rendaReal);
 
   const monthShifts = useMemo(() => {
     return shifts
@@ -366,6 +400,73 @@ export default function HistoricoView({
           <span className="sm:hidden">CSV</span>
         </button>
       </div>
+
+      {/* Minimalist Monthly Summary & Balances */}
+      <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="pagamentos-resumo-card">
+        <div className="px-4 py-2.5 border-b border-slate-100 flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-xs sm:text-sm font-extrabold text-slate-900">
+            Resumo de {labelForMonth(selectedMonth)}
+          </h2>
+          <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+            Investir ({investmentSuggestionPercentage}%):{' '}
+            <strong className="font-display text-amber-700 font-bold">{fmtBRL(suggestedInvest)}</strong>
+          </span>
+        </div>
+
+        {/* 4 Core Balances */}
+        <div className="grid grid-cols-2 sm:grid-cols-4">
+          <div className="px-4 py-3 border-r border-b sm:border-b-0 border-slate-100">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Renda</span>
+            <p className="font-display text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
+              {fmtBRL(totalIncome)}
+            </p>
+          </div>
+          <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gastos</span>
+            <p className="font-display text-sm sm:text-base font-extrabold text-rose-600 tabular-nums mt-0.5">
+              {fmtBRL(totalExpenses)}
+            </p>
+          </div>
+          <div className="px-4 py-3 border-r border-slate-100">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo</span>
+            <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceSemImpostos >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
+              {fmtBRL(balanceSemImpostos)}
+            </p>
+          </div>
+          <div className="px-4 py-3">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo real</span>
+            <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceReal >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
+              {fmtBRL(balanceReal)}
+            </p>
+          </div>
+        </div>
+
+        {/* Hairline Compact Breakdown */}
+        <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-2 grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-1.5 text-[11px]">
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-slate-400 block">Bruta</span>
+            <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(brutaIncome)}</span>
+          </div>
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-slate-400 block">Líquida</span>
+            <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(liquidaIncome)}</span>
+          </div>
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-slate-400 block">Imposto ({taxPercentage}%)</span>
+            <span className="font-display font-bold text-amber-700 tabular-nums">- {fmtBRL(taxAmount)}</span>
+          </div>
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-slate-400 block">Renda real</span>
+            <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(rendaReal)}</span>
+          </div>
+          <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <span className="text-slate-400 block">Gastos (pago / pend.)</span>
+            <span className="font-display font-bold text-slate-700 tabular-nums">
+              {fmtBRL(paidExpensesTotal)} / <span className="text-amber-700">{fmtBRL(pendingExpensesTotal)}</span>
+            </span>
+          </div>
+        </div>
+      </section>
 
       {/* PLANTÕES LISTAGEM */}
       <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="historico-listagem-section">
