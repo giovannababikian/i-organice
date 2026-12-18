@@ -422,25 +422,25 @@ export default function HistoricoView({
 
         {/* 4 Core Balances */}
         <div className="grid grid-cols-2 sm:grid-cols-4">
-          <div className="px-4 py-3 border-r border-b sm:border-b-0 border-slate-100" title="Recebido − Gastos pagos">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo</span>
-            <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${saldoAtual >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
-              {fmtBRL(saldoAtual)}
-            </p>
-          </div>
-          <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-slate-100" title="Renda total (bruta + líquida)">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Renda</span>
+          <div className="px-4 py-3 border-r border-b sm:border-b-0 border-slate-100" title="Renda total antes de impostos (bruta + líquida)">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Renda bruta</span>
             <p className="font-display text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
               {fmtBRL(totalIncome)}
             </p>
           </div>
-          <div className="px-4 py-3 border-r border-slate-100" title="Renda total − Gastos (sem impostos)">
+          <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-slate-100" title="Renda total após reserva de imposto">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Renda real</span>
+            <p className="font-display text-sm sm:text-base font-extrabold text-[#3d7a68] tabular-nums mt-0.5">
+              {fmtBRL(rendaReal)}
+            </p>
+          </div>
+          <div className="px-4 py-3 border-r border-slate-100" title="Renda bruta − Gastos totais">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo bruto</span>
             <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceSemImpostos >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
               {fmtBRL(balanceSemImpostos)}
             </p>
           </div>
-          <div className="px-4 py-3" title="Renda real − Gastos (após impostos)">
+          <div className="px-4 py-3" title="Renda real − Gastos totais">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo real</span>
             <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceReal >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
               {fmtBRL(balanceReal)}
@@ -467,11 +467,11 @@ export default function HistoricoView({
           {isResumoDetailsOpen && (
             <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-2 text-[11px]">
               <div className="flex items-center justify-between sm:block">
-                <span className="text-slate-400 block">Bruta</span>
+                <span className="text-slate-400 block">Parcela bruta</span>
                 <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(brutaIncome)}</span>
               </div>
               <div className="flex items-center justify-between sm:block">
-                <span className="text-slate-400 block">Líquida</span>
+                <span className="text-slate-400 block">Parcela líquida</span>
                 <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(liquidaIncome)}</span>
               </div>
               <div className="flex items-center justify-between sm:block">
@@ -479,12 +479,14 @@ export default function HistoricoView({
                 <span className="font-display font-bold text-amber-700 tabular-nums">- {fmtBRL(taxAmount)}</span>
               </div>
               <div className="flex items-center justify-between sm:block">
-                <span className="text-slate-400 block">Renda real</span>
-                <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(rendaReal)}</span>
-              </div>
-              <div className="flex items-center justify-between sm:block">
                 <span className="text-slate-400 block">Recebido</span>
                 <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(receivedValue)}</span>
+              </div>
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Saldo atual (rec. − pago)</span>
+                <span className={`font-display font-bold tabular-nums ${saldoAtual >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
+                  {fmtBRL(saldoAtual)}
+                </span>
               </div>
               <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <span className="text-slate-400 block">Gastos (pago / pend.)</span>

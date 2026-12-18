@@ -2010,10 +2010,6 @@ export default function App() {
               {activeTab === 'gastos' && (
                 <GastosView
                   gastos={gastos}
-                  shifts={allEvaluatedShifts}
-                  dutyTypes={config.dutyTypes}
-                  taxPercentage={config.taxPercentage}
-                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
                   months={monthsList}
                   selectedMonth={selectedMonth}
                   onMonthChange={setSelectedMonth}

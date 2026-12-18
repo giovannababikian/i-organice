@@ -12,11 +12,10 @@ import {
   Repeat,
   Zap,
 } from 'lucide-react';
-import { Gasto, Shift, DutyType } from '@/src/types';
+import { Gasto } from '@/src/types';
 import {
   fmtBRL as originalFmtBRL,
   getMonthlyExpenses,
-  getMonthlySummary,
   isGastoPaid,
 } from '@/src/lib/calculationsHelper';
 
@@ -45,10 +44,6 @@ interface GastosViewProps {
   onToggleGastoPaid?: (id: string, monthKey: string) => void;
   isPrivacyActive?: boolean;
   expenseCategories?: string[];
-  shifts?: Shift[];
-  dutyTypes?: DutyType[];
-  taxPercentage?: number;
-  investmentSuggestionPercentage?: number;
 }
 
 export default function GastosView({
@@ -63,10 +58,6 @@ export default function GastosView({
   onToggleGastoPaid,
   isPrivacyActive = false,
   expenseCategories = ['Aluguel', 'Mercado', 'Refeição', 'Saúde', 'Transporte', 'Lazer'],
-  shifts = [],
-  dutyTypes = [],
-  taxPercentage = 12,
-  investmentSuggestionPercentage = 30,
 }: GastosViewProps) {
   const [subTab, setSubTab] = useState<'fixos' | 'variaveis'>('fixos');
 
@@ -136,13 +127,6 @@ export default function GastosView({
   );
   const pendingTotal = totalExpenses - paidTotal;
 
-  const { totalIncome } = useMemo(
-    () => getMonthlySummary(shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage),
-    [shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage]
-  );
-
-  const expenseRatio = totalIncome > 0 ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
-  const savingsRate = totalIncome > 0 ? Math.max(0, Math.min(100, Math.round(((totalIncome - totalExpenses) / totalIncome) * 100))) : 0;
   const paidRatio = totalExpenses > 0 ? Math.min(100, Math.round((paidTotal / totalExpenses) * 100)) : 0;
 
   const handleOpenAddSheet = () => {
@@ -258,53 +242,56 @@ export default function GastosView({
 
   return (
     <div className="space-y-4" id="gastos-view">
-      {/* Top Bar: Month Selector + Summary Pills + Horizontal Sub-tabs */}
+      {/* Top Bar: Month Selector + Highlighted Total & Paid Progress + Horizontal Sub-tabs */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          {/* Month Nav */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              disabled={months.indexOf(selectedMonth) <= 0}
-              className="p-1.5 hover:bg-slate-50 border border-slate-200 rounded-xl text-slate-600 hover:text-[#3d7a68] disabled:opacity-40 cursor-pointer transition"
-              title="Mês anterior"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <select
-              value={selectedMonth}
-              onChange={(e) => onMonthChange(e.target.value)}
-              className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-[#3d7a68] cursor-pointer"
-            >
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {labelForMonth(m)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              disabled={months.indexOf(selectedMonth) === months.length - 1}
-              className="p-1.5 hover:bg-slate-50 border border-slate-200 rounded-xl text-slate-600 hover:text-[#3d7a68] disabled:opacity-40 cursor-pointer transition"
-              title="Próximo mês"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+        {/* Month Nav */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            disabled={months.indexOf(selectedMonth) <= 0}
+            className="p-1.5 hover:bg-slate-50 border border-slate-200 rounded-xl text-slate-600 hover:text-[#3d7a68] disabled:opacity-40 cursor-pointer transition"
+            title="Mês anterior"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <select
+            value={selectedMonth}
+            onChange={(e) => onMonthChange(e.target.value)}
+            className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 bg-white focus:outline-[#3d7a68] cursor-pointer"
+          >
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {labelForMonth(m)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            disabled={months.indexOf(selectedMonth) === months.length - 1}
+            className="p-1.5 hover:bg-slate-50 border border-slate-200 rounded-xl text-slate-600 hover:text-[#3d7a68] disabled:opacity-40 cursor-pointer transition"
+            title="Próximo mês"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
 
-          {/* Summary Badges */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-            <span className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 tabular-nums">
-              Total: {fmtBRL(totalExpenses)}
+        {/* Highlighted Month Total & Paid Progress Bar */}
+        <div className="pt-3 border-t border-slate-100 space-y-2" id="gastos-total-progress">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+              {fmtBRL(totalExpenses)}
+            </p>
+            <span className="font-display text-xs sm:text-sm font-extrabold text-[#3d7a68] tabular-nums">
+              {isPrivacyActive ? '••%' : `${paidRatio}%`} pago
             </span>
-            <span className="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/70 tabular-nums">
-              Pago: {fmtBRL(paidTotal)}
-            </span>
-            <span className="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/70 tabular-nums">
-              Pendente: {fmtBRL(pendingTotal)}
-            </span>
+          </div>
+          <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#3d7a68] rounded-full transition-all duration-300"
+              style={{ width: `${paidRatio}%` }}
+            />
           </div>
         </div>
 
@@ -336,50 +323,6 @@ export default function GastosView({
           </button>
         </div>
       </div>
-
-      {/* Minimalist Month Indicators */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-4 space-y-3" id="gastos-indicators-card">
-        <h2 className="font-display text-xs sm:text-sm font-extrabold text-slate-900">
-          Indicadores de {labelForMonth(selectedMonth)}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 font-semibold">Comprometimento</span>
-              <span className="font-display font-extrabold text-slate-800 tabular-nums">
-                {isPrivacyActive ? '••%' : `${expenseRatio}%`}
-              </span>
-            </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-rose-500 rounded-full transition-all duration-300" style={{ width: `${expenseRatio}%` }} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 font-semibold">Taxa de poupança</span>
-              <span className="font-display font-extrabold text-[#3d7a68] tabular-nums">
-                {isPrivacyActive ? '••%' : `${savingsRate}%`}
-              </span>
-            </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-[#3d7a68] rounded-full transition-all duration-300" style={{ width: `${savingsRate}%` }} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 font-semibold">Contas quitadas</span>
-              <span className="font-display font-extrabold text-indigo-600 tabular-nums">
-                {isPrivacyActive ? '••%' : `${paidRatio}%`}
-              </span>
-            </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-indigo-500 rounded-full transition-all duration-300" style={{ width: `${paidRatio}%` }} />
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Expense List for Active Tab */}
       <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="gastos-list-section">

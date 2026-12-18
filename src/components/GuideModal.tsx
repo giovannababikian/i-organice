@@ -101,20 +101,20 @@ export default function GuideModal({
                 03. Controle recebimentos e gastos
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
-                <p>Na aba <strong>Pagamentos</strong>, acompanhe o resumo mensal, saldo, saldo real e a listagem por local.</p>
+                <p>Na aba <strong>Pagamentos</strong>, acompanhe renda bruta, renda real, saldo bruto, saldo real e a listagem por local.</p>
                 <p>Toque no ícone de <strong>lápis</strong> ou no plantão para marcar como <strong>Recebido</strong> ou editar o valor.</p>
-                <p>Na aba <strong>Gastos</strong>, separe despesas fixas e variáveis para acompanhar seu saldo livre mensal.</p>
+                <p>Na aba <strong>Gastos</strong>, acompanhe o total do mês, o percentual pago e suas despesas fixas e variáveis.</p>
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-200/80 p-4 space-y-2 bg-slate-50/40">
               <h3 className="font-display text-sm font-extrabold text-slate-900">
-                04. Acompanhe indicadores e Finanças
+                04. Acompanhe horas e Finanças
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
                 <p>Em <strong>Agenda</strong>, veja suas horas trabalhadas e a distribuição por local logo abaixo do calendário.</p>
-                <p>Na aba <strong>Gastos</strong>, acompanhe comprometimento, taxa de poupança e contas quitadas.</p>
                 <p>Na aba <strong>Finanças</strong>, veja a tendência financeira, registre aportes e acompanhe suas metas.</p>
+                <p>Use o botão de <strong>olho</strong> no topo para ocultar seus valores quando estiver em público.</p>
               </div>
             </div>
           </div>
