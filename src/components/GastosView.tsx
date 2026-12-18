@@ -12,10 +12,11 @@ import {
   Repeat,
   Zap,
 } from 'lucide-react';
-import { Gasto } from '@/src/types';
+import { Gasto, Shift, DutyType } from '@/src/types';
 import {
   fmtBRL as originalFmtBRL,
   getMonthlyExpenses,
+  getMonthlySummary,
   isGastoPaid,
 } from '@/src/lib/calculationsHelper';
 
@@ -44,6 +45,10 @@ interface GastosViewProps {
   onToggleGastoPaid?: (id: string, monthKey: string) => void;
   isPrivacyActive?: boolean;
   expenseCategories?: string[];
+  shifts?: Shift[];
+  dutyTypes?: DutyType[];
+  taxPercentage?: number;
+  investmentSuggestionPercentage?: number;
 }
 
 export default function GastosView({
@@ -58,6 +63,10 @@ export default function GastosView({
   onToggleGastoPaid,
   isPrivacyActive = false,
   expenseCategories = ['Aluguel', 'Mercado', 'Refeição', 'Saúde', 'Transporte', 'Lazer'],
+  shifts = [],
+  dutyTypes = [],
+  taxPercentage = 12,
+  investmentSuggestionPercentage = 30,
 }: GastosViewProps) {
   const [subTab, setSubTab] = useState<'fixos' | 'variaveis'>('fixos');
 
@@ -126,6 +135,15 @@ export default function GastosView({
     [currentExpenses, selectedMonth]
   );
   const pendingTotal = totalExpenses - paidTotal;
+
+  const { totalIncome } = useMemo(
+    () => getMonthlySummary(shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage),
+    [shifts, gastos, selectedMonth, dutyTypes, taxPercentage, investmentSuggestionPercentage]
+  );
+
+  const expenseRatio = totalIncome > 0 ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
+  const savingsRate = totalIncome > 0 ? Math.max(0, Math.min(100, Math.round(((totalIncome - totalExpenses) / totalIncome) * 100))) : 0;
+  const paidRatio = totalExpenses > 0 ? Math.min(100, Math.round((paidTotal / totalExpenses) * 100)) : 0;
 
   const handleOpenAddSheet = () => {
     setGDesc('');
@@ -318,6 +336,50 @@ export default function GastosView({
           </button>
         </div>
       </div>
+
+      {/* Minimalist Month Indicators */}
+      <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-4 space-y-3" id="gastos-indicators-card">
+        <h2 className="font-display text-xs sm:text-sm font-extrabold text-slate-900">
+          Indicadores de {labelForMonth(selectedMonth)}
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500 font-semibold">Comprometimento</span>
+              <span className="font-display font-extrabold text-slate-800 tabular-nums">
+                {isPrivacyActive ? '••%' : `${expenseRatio}%`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-rose-500 rounded-full transition-all duration-300" style={{ width: `${expenseRatio}%` }} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500 font-semibold">Taxa de poupança</span>
+              <span className="font-display font-extrabold text-[#3d7a68] tabular-nums">
+                {isPrivacyActive ? '••%' : `${savingsRate}%`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-[#3d7a68] rounded-full transition-all duration-300" style={{ width: `${savingsRate}%` }} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500 font-semibold">Contas quitadas</span>
+              <span className="font-display font-extrabold text-indigo-600 tabular-nums">
+                {isPrivacyActive ? '••%' : `${paidRatio}%`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-full bg-indigo-500 rounded-full transition-all duration-300" style={{ width: `${paidRatio}%` }} />
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Expense List for Active Tab */}
       <section className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden" id="gastos-list-section">

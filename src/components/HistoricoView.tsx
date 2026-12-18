@@ -101,6 +101,7 @@ export default function HistoricoView({
 }: HistoricoViewProps) {
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [isResumoDetailsOpen, setIsResumoDetailsOpen] = useState(false);
   const [isDiagOpen, setIsDiagOpen] = useState(false);
 
   // Shift Edit Bottom Sheet State
@@ -167,6 +168,12 @@ export default function HistoricoView({
       .filter((s) => (s.budgetMonthKey || s.paymentMonthKey) === selectedMonth)
       .sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
   }, [shifts, selectedMonth]);
+
+  const receivedValue = useMemo(
+    () => monthShifts.filter((s) => s.received).reduce((acc, s) => acc + s.value, 0),
+    [monthShifts]
+  );
+  const saldoAtual = receivedValue - paidExpensesTotal;
 
   const filteredShifts = useMemo(() => {
     if (locationFilter === 'all') return monthShifts;
@@ -415,25 +422,25 @@ export default function HistoricoView({
 
         {/* 4 Core Balances */}
         <div className="grid grid-cols-2 sm:grid-cols-4">
-          <div className="px-4 py-3 border-r border-b sm:border-b-0 border-slate-100">
+          <div className="px-4 py-3 border-r border-b sm:border-b-0 border-slate-100" title="Recebido − Gastos pagos">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo</span>
+            <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${saldoAtual >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
+              {fmtBRL(saldoAtual)}
+            </p>
+          </div>
+          <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-slate-100" title="Renda total (bruta + líquida)">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Renda</span>
             <p className="font-display text-sm sm:text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
               {fmtBRL(totalIncome)}
             </p>
           </div>
-          <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-slate-100">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Gastos</span>
-            <p className="font-display text-sm sm:text-base font-extrabold text-rose-600 tabular-nums mt-0.5">
-              {fmtBRL(totalExpenses)}
-            </p>
-          </div>
-          <div className="px-4 py-3 border-r border-slate-100">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo</span>
+          <div className="px-4 py-3 border-r border-slate-100" title="Renda total − Gastos (sem impostos)">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo bruto</span>
             <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceSemImpostos >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
               {fmtBRL(balanceSemImpostos)}
             </p>
           </div>
-          <div className="px-4 py-3">
+          <div className="px-4 py-3" title="Renda real − Gastos (após impostos)">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo real</span>
             <p className={`font-display text-sm sm:text-base font-extrabold tabular-nums mt-0.5 ${balanceReal >= 0 ? 'text-[#3d7a68]' : 'text-rose-600'}`}>
               {fmtBRL(balanceReal)}
@@ -441,30 +448,52 @@ export default function HistoricoView({
           </div>
         </div>
 
-        {/* Hairline Compact Breakdown */}
-        <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-2 grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-1.5 text-[11px]">
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-slate-400 block">Bruta</span>
-            <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(brutaIncome)}</span>
-          </div>
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-slate-400 block">Líquida</span>
-            <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(liquidaIncome)}</span>
-          </div>
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-slate-400 block">Imposto ({taxPercentage}%)</span>
-            <span className="font-display font-bold text-amber-700 tabular-nums">- {fmtBRL(taxAmount)}</span>
-          </div>
-          <div className="flex items-center justify-between sm:block">
-            <span className="text-slate-400 block">Renda real</span>
-            <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(rendaReal)}</span>
-          </div>
-          <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-            <span className="text-slate-400 block">Gastos (pago / pend.)</span>
-            <span className="font-display font-bold text-slate-700 tabular-nums">
-              {fmtBRL(paidExpensesTotal)} / <span className="text-amber-700">{fmtBRL(pendingExpensesTotal)}</span>
-            </span>
-          </div>
+        {/* Collapsible Detalhes Dropdown */}
+        <div className="border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setIsResumoDetailsOpen((prev) => !prev)}
+            aria-expanded={isResumoDetailsOpen}
+            className="w-full px-4 py-2 flex items-center justify-between text-[11px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-50/60 transition cursor-pointer"
+          >
+            <span>Detalhes</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                isResumoDetailsOpen ? 'rotate-180 text-[#3d7a68]' : ''
+              }`}
+            />
+          </button>
+
+          {isResumoDetailsOpen && (
+            <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-2.5 grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-2 text-[11px]">
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Bruta</span>
+                <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(brutaIncome)}</span>
+              </div>
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Líquida</span>
+                <span className="font-display font-bold text-slate-700 tabular-nums">{fmtBRL(liquidaIncome)}</span>
+              </div>
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Imposto ({taxPercentage}%)</span>
+                <span className="font-display font-bold text-amber-700 tabular-nums">- {fmtBRL(taxAmount)}</span>
+              </div>
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Renda real</span>
+                <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(rendaReal)}</span>
+              </div>
+              <div className="flex items-center justify-between sm:block">
+                <span className="text-slate-400 block">Recebido</span>
+                <span className="font-display font-bold text-[#3d7a68] tabular-nums">{fmtBRL(receivedValue)}</span>
+              </div>
+              <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <span className="text-slate-400 block">Gastos (pago / pend.)</span>
+                <span className="font-display font-bold text-slate-700 tabular-nums">
+                  {fmtBRL(paidExpensesTotal)} / <span className="text-amber-700">{fmtBRL(pendingExpensesTotal)}</span>
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

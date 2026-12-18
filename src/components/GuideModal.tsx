@@ -109,11 +109,11 @@ export default function GuideModal({
 
             <div className="rounded-xl border border-slate-200/80 p-4 space-y-2 bg-slate-50/40">
               <h3 className="font-display text-sm font-extrabold text-slate-900">
-                04. Acompanhe Estatísticas e Finanças
+                04. Acompanhe indicadores e Finanças
               </h3>
               <div className="space-y-1 text-xs text-slate-600 leading-relaxed">
                 <p>Em <strong>Agenda</strong>, veja suas horas trabalhadas e a distribuição por local logo abaixo do calendário.</p>
-                <p>Na aba <strong>Estatísticas</strong>, acompanhe médias, comprometimento e receita por local.</p>
+                <p>Na aba <strong>Gastos</strong>, acompanhe comprometimento, taxa de poupança e contas quitadas.</p>
                 <p>Na aba <strong>Finanças</strong>, veja a tendência financeira, registre aportes e acompanhe suas metas.</p>
               </div>
             </div>

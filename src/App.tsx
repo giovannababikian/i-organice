@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type FormEvent } from 'react';
 import { User } from 'firebase/auth';
-import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, Home, ClipboardList, Receipt, BarChart3 } from 'lucide-react';
+import { Calendar, RefreshCw, Lock, AlertTriangle, Sparkles, TrendingUp, Mail, ArrowLeft, Eye, EyeOff, CheckCircle2, KeyRound, ClipboardList, Receipt } from 'lucide-react';
 import {
   auth,
   initAuth,
@@ -37,7 +37,6 @@ import { getAllShifts, getMonthsList, todayKey, compareKeys, addMonthsToKey } fr
 import GSIButton from './components/GSIButton';
 import Header from './components/Header';
 import HistoricoView from './components/HistoricoView';
-import EstatisticasView from './components/EstatisticasView';
 import GastosView from './components/GastosView';
 import SettingsModal from './components/SettingsModal';
 import ManualShiftModal from './components/ManualShiftModal';
@@ -77,7 +76,7 @@ export default function App() {
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   // UI state
-  const [activeTab, setActiveTab] = useState<'home' | 'historico' | 'estatisticas' | 'gastos' | 'investimentos'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'historico' | 'gastos' | 'investimentos'>('home');
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const openGuideOnLoginRef = useRef(false);
   const [isPrivacyActive, setIsPrivacyActive] = useState<boolean>(() => {
@@ -1949,19 +1948,6 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('estatisticas')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
-                    activeTab === 'estatisticas'
-                      ? 'bg-white text-[#3d7a68] shadow-xs border border-slate-200/60'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                  }`}
-                >
-                  <BarChart3 className="w-4 h-4" />
-                  <span>Estatísticas</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setActiveTab('investimentos')}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
                     activeTab === 'investimentos'
@@ -2021,24 +2007,13 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'estatisticas' && (
-                <EstatisticasView
-                  shifts={allEvaluatedShifts}
-                  gastos={gastos}
-                  dutyTypes={config.dutyTypes}
-                  months={monthsList}
-                  selectedMonth={selectedMonth}
-                  onMonthChange={setSelectedMonth}
-                  onExportCSV={handleExportCSV}
-                  taxPercentage={config.taxPercentage}
-                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
-                  isPrivacyActive={isPrivacyActive}
-                />
-              )}
-
               {activeTab === 'gastos' && (
                 <GastosView
                   gastos={gastos}
+                  shifts={allEvaluatedShifts}
+                  dutyTypes={config.dutyTypes}
+                  taxPercentage={config.taxPercentage}
+                  investmentSuggestionPercentage={config.investmentSuggestionPercentage}
                   months={monthsList}
                   selectedMonth={selectedMonth}
                   onMonthChange={setSelectedMonth}
@@ -2083,7 +2058,7 @@ export default function App() {
                 id="mobile-bottom-nav"
                 className="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 pb-[env(safe-area-inset-bottom)]"
               >
-                <div className="grid grid-cols-5 h-14">
+                <div className="grid grid-cols-4 h-14">
                   <button
                     type="button"
                     onClick={() => setActiveTab('home')}
@@ -2129,23 +2104,6 @@ export default function App() {
                     <Receipt className="w-5 h-5" strokeWidth={activeTab === 'gastos' ? 2.4 : 1.8} />
                     <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'gastos' ? 'font-extrabold' : 'font-medium'}`}>
                       Gastos
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('estatisticas')}
-                    aria-label="Estatísticas"
-                    className={`relative flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
-                      activeTab === 'estatisticas' ? 'text-slate-900' : 'text-slate-500'
-                    }`}
-                  >
-                    {activeTab === 'estatisticas' && (
-                      <span className="absolute top-0 left-2.5 right-2.5 h-[2.5px] bg-slate-900 rounded-b-full" />
-                    )}
-                    <BarChart3 className="w-5 h-5" strokeWidth={activeTab === 'estatisticas' ? 2.4 : 1.8} />
-                    <span className={`text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap ${activeTab === 'estatisticas' ? 'font-extrabold' : 'font-medium'}`}>
-                      Estatísticas
                     </span>
                   </button>
 
